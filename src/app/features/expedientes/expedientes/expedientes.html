@@ -1,0 +1,147 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Constructor de expedientes"
+    subtitle="Arma el paquete de postulación: checklist, documentos y validación"
+    icon="lucide:folder-check">
+  </app-page-header>
+
+  @if (expedientes().length === 0) {
+    <app-empty-state
+      icon="lucide:folder-check"
+      title="No hay expedientes en construcción"
+      description="Los expedientes se crean desde una postulación en el Pipeline.">
+    </app-empty-state>
+  } @else {
+    <div class="card-grid">
+      @for (exp of expedientes(); track exp.id) {
+        <div class="entity-card" (click)="abrir(exp.id)">
+          <div class="entity-card__icon">
+            <iconify-icon icon="lucide:folder-check" width="18"></iconify-icon>
+          </div>
+          <div class="entity-card__body">
+            <div class="entity-card__title">{{ exp.titulo }}</div>
+            <div class="entity-card__subtitle">{{ exp.entidad }}</div>
+            <div class="kanban-card__progress" style="margin-top: 10px;">
+              <div class="kanban-card__progress-bar">
+                <div class="kanban-card__progress-fill" [style.width.%]="service.porcentajeCompletitud(exp)"></div>
+              </div>
+              <span>{{ service.porcentajeCompletitud(exp) }}%</span>
+            </div>
+          </div>
+          @if (exp.exportado) {
+            <span class="badge badge-abierta">
+              <iconify-icon icon="lucide:check" width="12"></iconify-icon>
+              Exportado
+            </span>
+          } @else if (service.validarCompletitud(exp)) {
+            <span class="badge badge-por-cerrar">Listo para exportar</span>
+          } @else {
+            <span class="badge badge-cerrada">Incompleto</span>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (seleccionado(); as exp) {
+  <div class="ficha-overlay" (click)="cerrar()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">{{ exp.titulo }}</div>
+          <div class="ficha-panel__entity">{{ exp.entidad }}</div>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button class="chip-btn" (click)="irAPostulacion(exp.postulacionId)">
+            <iconify-icon icon="lucide:arrow-left-right" width="12"></iconify-icon> Ver postulación
+          </button>
+          <button class="icon-btn" (click)="cerrar()">
+            <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="ficha-panel__body">
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Completitud del expediente</span>
+          <div class="kanban-card__progress">
+            <div class="kanban-card__progress-bar">
+              <div class="kanban-card__progress-fill" [style.width.%]="service.porcentajeCompletitud(exp)"></div>
+            </div>
+            <span>{{ service.porcentajeCompletitud(exp) }}%</span>
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Checklist de documentos requeridos</span>
+          <div class="req-doc-list">
+            @for (item of exp.documentosRequeridos; track item.id) {
+              <div class="req-doc-item" [class.req-doc-item--ok]="item.disponible">
+                <div class="req-doc-item__head">
+                  <iconify-icon [icon]="item.disponible ? 'lucide:check-circle-2' : 'lucide:circle-dashed'" width="16"></iconify-icon>
+                  <span>{{ item.nombre }}</span>
+                </div>
+
+                @if (item.disponible) {
+                  <span class="req-doc-item__origen">
+                    @switch (item.origen) {
+                      @case ('repositorio') { <iconify-icon icon="lucide:link" width="12"></iconify-icon> Vinculado del repositorio }
+                      @case ('subido') { <iconify-icon icon="lucide:upload" width="12"></iconify-icon> Subido manualmente }
+                      @case ('generado-lia') { <iconify-icon icon="lucide:sparkles" width="12"></iconify-icon> Generado con LIA }
+                    }
+                  </span>
+                } @else {
+                  <div class="req-doc-item__actions">
+                    <button class="chip-btn" (click)="abrirSelectorRepositorio(item.id)">
+                      <iconify-icon icon="lucide:link" width="12"></iconify-icon> Vincular desde repositorio
+                    </button>
+                    <button class="chip-btn" (click)="subirNuevo(exp.id, item.id)">
+                      <iconify-icon icon="lucide:upload" width="12"></iconify-icon> Subir nuevo
+                    </button>
+                    <button class="chip-btn" (click)="generarConLia(exp.id, item.id)">
+                      <iconify-icon icon="lucide:sparkles" width="12"></iconify-icon> Generar con LIA
+                    </button>
+                  </div>
+
+                  @if (vinculandoItemId() === item.id) {
+                    <div class="req-doc-item__picker">
+                      @for (doc of documentosDisponibles(); track doc.id) {
+                        <button class="doc-item" (click)="vincular(exp.id, item.id, doc.id)">
+                          <iconify-icon icon="lucide:file-text" width="14"></iconify-icon>
+                          <span>{{ doc.nombre }}</span>
+                        </button>
+                      } @empty {
+                        <div class="ficha-empty-text">No hay documentos de esta licitación en el repositorio aún.</div>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          @if (service.validarCompletitud(exp)) {
+            <span class="ficha-empty-text" style="color: var(--accent-2); font-weight: 600;">
+              <iconify-icon icon="lucide:check-circle-2" width="14"></iconify-icon>
+              Expediente completo y validado
+            </span>
+          } @else {
+            <span class="ficha-empty-text">Faltan documentos por completar antes de exportar.</span>
+          }
+        </div>
+
+        <button
+          class="btn-primary"
+          [disabled]="!service.validarCompletitud(exp)"
+          (click)="exportar(exp.id)">
+          <iconify-icon icon="lucide:download" width="16"></iconify-icon>
+          {{ exp.exportado ? 'Volver a exportar' : 'Exportar expediente final' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

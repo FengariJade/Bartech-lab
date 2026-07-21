@@ -1,0 +1,117 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Planes y facturación"
+    subtitle="Plan actual, historial de pagos y opciones de upgrade"
+    icon="lucide:credit-card">
+  </app-page-header>
+
+  <div class="type-toggle">
+    <button [class.active]="tab() === 'actual'" (click)="tab.set('actual')">Plan actual</button>
+    <button [class.active]="tab() === 'comparar'" (click)="tab.set('comparar')">Comparar planes</button>
+    <button [class.active]="tab() === 'facturas'" (click)="tab.set('facturas')">Historial de facturas</button>
+  </div>
+
+  @if (tab() === 'actual') {
+    <div class="report-card">
+      <div class="report-card__header">
+        <span class="report-card__title">
+          <iconify-icon icon="lucide:sparkles" width="16"></iconify-icon>
+          Plan {{ service.planActual().nombre }}
+        </span>
+        <button class="btn-ghost" style="width: auto; padding: 8px 14px;" (click)="tab.set('comparar')">
+          Cambiar plan
+        </button>
+      </div>
+      <p style="color: var(--text-secondary); font-size: 13.5px; margin-bottom: 16px;">
+        {{ service.planActual().descripcion }}
+      </p>
+
+      <ul class="plan-card__features" style="margin-bottom: 20px;">
+        @for (f of service.planActual().features; track f) {
+          <li><iconify-icon icon="lucide:check" width="14" style="color: var(--accent-2); flex-shrink: 0;"></iconify-icon> {{ f }}</li>
+        }
+      </ul>
+
+      <div class="stat-grid" style="margin-bottom: 0;">
+        <div class="stat-card">
+          <span class="stat-card__value">{{ service.usoActual().alertasActivas }}</span>
+          <span class="stat-card__label">Alertas activas{{ service.usoActual().alertasLimite ? ' / ' + service.usoActual().alertasLimite : ' (ilimitadas)' }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{{ service.usoActual().miembros }} / {{ service.usoActual().miembrosLimite }}</span>
+          <span class="stat-card__label">Miembros del equipo</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{{ service.usoActual().busquedasGuardadas }}</span>
+          <span class="stat-card__label">Búsquedas guardadas</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__value">{{ formatPrecio(service.planActual().precioMensual) }}</span>
+          <span class="stat-card__label">Costo actual</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'comparar') {
+    <div class="plan-grid">
+      @for (p of service.planes; track p.id) {
+        <div class="plan-card" [class.plan-card--current]="p.id === service.planActualId()">
+          @if (p.destacado) {
+            <span class="badge badge-abierta" style="align-self: flex-start;">Más popular</span>
+          }
+          <div>
+            <div style="font-size: 15px; font-weight: 700;">{{ p.nombre }}</div>
+            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">{{ p.descripcion }}</div>
+          </div>
+          <div class="plan-card__price">{{ formatPrecio(p.precioMensual) }}</div>
+          <ul class="plan-card__features">
+            @for (f of p.features; track f) {
+              <li><iconify-icon icon="lucide:check" width="14" style="color: var(--accent-2); flex-shrink: 0;"></iconify-icon> {{ f }}</li>
+            }
+          </ul>
+          @if (p.id === service.planActualId()) {
+            <button class="btn-ghost" disabled>Plan actual</button>
+          } @else {
+            <button class="btn-primary" (click)="cambiarPlan(p.id)">{{ botonPlanLabel(p) }}</button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (tab() === 'facturas') {
+    <div class="report-card">
+      <div class="report-card__header">
+        <span class="report-card__title"><iconify-icon icon="lucide:receipt" width="16"></iconify-icon> Historial de facturas</span>
+      </div>
+      <table class="report-table">
+        <thead>
+          <tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (f of service.facturas(); track f.id) {
+            <tr>
+              <td>{{ f.fecha }}</td>
+              <td>{{ f.concepto }}</td>
+              <td>${{ f.monto }}</td>
+              <td>
+                <span class="badge"
+                  [class.badge-abierta]="f.estado === 'pagada'"
+                  [class.badge-por-cerrar]="f.estado === 'pendiente'"
+                  [class.badge-vencida]="f.estado === 'vencida'">
+                  {{ f.estado === 'pagada' ? 'Pagada' : f.estado === 'pendiente' ? 'Pendiente' : 'Vencida' }}
+                </span>
+              </td>
+              <td>
+                <button class="icon-btn" title="Descargar PDF" (click)="service.descargarFactura(f.id)">
+                  <iconify-icon icon="lucide:download" width="14"></iconify-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

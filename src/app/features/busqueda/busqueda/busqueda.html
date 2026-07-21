@@ -1,0 +1,70 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Buscador de licitaciones"
+    subtitle="Filtra por tipo de proceso, rubro, monto, región y fecha"
+    icon="lucide:search">
+  </app-page-header>
+
+  <div class="filter-bar">
+    <div class="input-wrap">
+      <iconify-icon class="input-icon" icon="lucide:search" width="18"></iconify-icon>
+      <input class="form-input" type="text" placeholder="Buscar por título o entidad..." [(ngModel)]="searchTerm" />
+    </div>
+
+    <select class="filter-select" [(ngModel)]="tipoProceso">
+      <option value="todos">Todos los tipos</option>
+      @for (tipo of tiposProceso; track tipo) {
+        <option [value]="tipo">{{ tipo }}</option>
+      }
+    </select>
+
+    <select class="filter-select" [(ngModel)]="rubro">
+      <option value="todos">Todos los rubros</option>
+      @for (r of rubros; track r) {
+        <option [value]="r">{{ r }}</option>
+      }
+    </select>
+
+    <select class="filter-select" [(ngModel)]="estado">
+      <option value="todos">Todos los estados</option>
+      <option value="abierta">Abierta</option>
+      <option value="por-cerrar">Por cerrar</option>
+      <option value="cerrada">Cerrada</option>
+    </select>
+  </div>
+
+  <p class="results-count">{{ resultados().length }} licitaciones encontradas</p>
+
+  @if (resultados().length > 0) {
+    <div class="licitacion-grid">
+      @for (lic of resultados(); track lic.id) {
+        <div class="licitacion-card" (click)="verDetalle(lic.id)">
+          <div class="licitacion-card__icon">
+            <iconify-icon icon="lucide:file-text" width="20"></iconify-icon>
+          </div>
+
+          <div class="licitacion-card__body">
+            <div class="licitacion-card__title">{{ lic.titulo }}</div>
+            <div class="licitacion-card__meta">
+              <span><iconify-icon icon="lucide:building-2" width="13"></iconify-icon> {{ lic.entidad }}</span>
+              <span><iconify-icon icon="lucide:tag" width="13"></iconify-icon> {{ lic.tipoProceso }}</span>
+              <span><iconify-icon icon="lucide:map-pin" width="13"></iconify-icon> {{ lic.region }}, {{ lic.pais }}</span>
+              <span><iconify-icon icon="lucide:calendar" width="13"></iconify-icon> Cierra {{ lic.fechaCierre }}</span>
+            </div>
+          </div>
+
+          <div class="licitacion-card__right">
+            <span class="badge" [class]="'badge-' + lic.estado">{{ estadoLabel(lic.estado) }}</span>
+            <span class="licitacion-card__monto">{{ licitacionesService.formatMonto(lic.montoEstimado, lic.moneda) }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <app-empty-state
+      icon="lucide:search-x"
+      title="No se encontraron licitaciones"
+      description="Prueba ajustando los filtros o el término de búsqueda.">
+    </app-empty-state>
+  }
+</div>

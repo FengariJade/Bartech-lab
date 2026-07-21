@@ -1,0 +1,196 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Alertas"
+    subtitle="Criterios guardados que te notifican de nuevas oportunidades"
+    icon="lucide:bell">
+  </app-page-header>
+
+  <div class="alertas-toolbar">
+    <button class="btn-primary" (click)="abrirForm()">
+      <iconify-icon icon="lucide:plus" width="16"></iconify-icon> Nueva alerta
+    </button>
+  </div>
+
+  @if (service.alertas().length === 0) {
+    <app-empty-state
+      icon="lucide:bell-plus"
+      title="No tienes alertas configuradas"
+      description="Crea una alerta para que te notifiquemos de nuevas licitaciones que coincidan con tus criterios.">
+    </app-empty-state>
+  } @else {
+    <div class="alerta-grid">
+      @for (a of service.alertas(); track a.id) {
+        <div class="alerta-card">
+          <div class="alerta-card__top">
+            <div class="alerta-card__id">
+              <div class="alerta-card__icon">
+                <iconify-icon icon="lucide:bell" width="18"></iconify-icon>
+              </div>
+              <div style="min-width: 0;">
+                <div class="alerta-card__name">
+                  <span class="status-dot" [class.status-dot--activa]="a.activa" [class.status-dot--pausada]="!a.activa"></span>
+                  {{ a.nombre }}
+                </div>
+                <div class="alerta-card__sub">Creada el {{ a.creadaEn }}</div>
+              </div>
+            </div>
+
+            <div class="alerta-card__actions">
+              <button class="icon-btn" title="Enviar notificación de prueba" (click)="service.enviarPrueba(a.id)">
+                <iconify-icon icon="lucide:send" width="15"></iconify-icon>
+              </button>
+              <button class="icon-btn" title="Editar" (click)="editar(a.id)">
+                <iconify-icon icon="lucide:pencil" width="15"></iconify-icon>
+              </button>
+              <button class="icon-btn" title="Eliminar" (click)="service.eliminar(a.id)">
+                <iconify-icon icon="lucide:trash-2" width="15"></iconify-icon>
+              </button>
+              <label class="switch">
+                <input type="checkbox" [checked]="a.activa" (change)="service.toggleActiva(a.id)" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="alerta-card__criterios">
+            <span class="tag-pill">{{ a.criterios.tipoProceso === 'todos' ? 'Cualquier tipo' : a.criterios.tipoProceso }}</span>
+            <span class="tag-pill">{{ a.criterios.rubro === 'todos' ? 'Cualquier rubro' : a.criterios.rubro }}</span>
+            <span class="tag-pill">{{ a.criterios.region === 'todas' ? 'Cualquier región' : a.criterios.region }}</span>
+            @if (a.criterios.montoMinimo > 0) {
+              <span class="tag-pill">Monto mín. {{ formatMonto(a.criterios.montoMinimo) }}</span>
+            }
+          </div>
+
+          <div class="alerta-card__meta">
+            <div class="alerta-card__meta-item">
+              <span>Canales</span>
+              <span class="alerta-card__canales">
+                @for (c of a.canales; track c) {
+                  <iconify-icon [icon]="canalIcono(c)" width="14" [title]="canalLabel(c)"></iconify-icon>
+                }
+              </span>
+            </div>
+            <div class="alerta-card__meta-item">
+              <span>Frecuencia</span>
+              <span>{{ a.frecuencia }}</span>
+            </div>
+            <div class="alerta-card__meta-item">
+              <span>Notificaciones enviadas</span>
+              <span>{{ a.notificaciones.length }}</span>
+            </div>
+          </div>
+
+          <button class="alerta-card__toggle-hist" (click)="toggleHistorial(a.id)">
+            <iconify-icon [icon]="historialAbierto() === a.id ? 'lucide:chevron-up' : 'lucide:chevron-down'" width="14"></iconify-icon>
+            Historial de notificaciones ({{ a.notificaciones.length }})
+          </button>
+
+          @if (historialAbierto() === a.id) {
+            <div class="extraccion-log">
+              @for (n of a.notificaciones; track n.id) {
+                <div class="extraccion-log-item extraccion-log-item--exito">
+                  <div class="extraccion-log-item__icon">
+                    <iconify-icon icon="lucide:bell" width="12"></iconify-icon>
+                  </div>
+                  <span><strong>{{ n.fecha }}</strong> — {{ n.resumen }}</span>
+                </div>
+              } @empty {
+                <div class="ficha-empty-text">Aún no se ha enviado ninguna notificación.</div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (mostrarForm()) {
+  <div class="ficha-overlay" (click)="cerrarForm()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">{{ editandoId() ? 'Editar alerta' : 'Nueva alerta' }}</div>
+          <div class="ficha-panel__entity">Te avisamos cuando aparezca algo que coincida</div>
+        </div>
+        <button class="icon-btn" (click)="cerrarForm()">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="form-group">
+          <label class="form-label">Nombre de la alerta</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="Ej: Licitaciones TI sobre S/ 100,000"
+              [ngModel]="nombre()" (ngModelChange)="nombre.set($event)" />
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Tipo de proceso</span>
+          <select class="filter-select" [ngModel]="tipoProceso()" (ngModelChange)="tipoProceso.set($event)">
+            <option value="todos">Cualquier tipo</option>
+            @for (t of tiposProceso; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Rubro</span>
+          <select class="filter-select" [ngModel]="rubro()" (ngModelChange)="rubro.set($event)">
+            <option value="todos">Cualquier rubro</option>
+            @for (r of rubros; track r) {
+              <option [value]="r">{{ r }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Región</span>
+          <select class="filter-select" [ngModel]="region()" (ngModelChange)="region.set($event)">
+            <option value="todas">Cualquier región</option>
+            @for (r of regiones.slice(1); track r) {
+              <option [value]="r">{{ r }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Monto mínimo estimado</label>
+          <div class="input-wrap">
+            <iconify-icon class="input-icon" icon="lucide:coins" width="18"></iconify-icon>
+            <input class="form-input" type="number" min="0" placeholder="0"
+              [ngModel]="montoMinimo()" (ngModelChange)="montoMinimo.set($event)" />
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Canales de notificación</span>
+          <div class="radio-pill-group">
+            @for (c of canalesDisponibles; track c) {
+              <button class="radio-pill" [class.active]="canales().includes(c)" (click)="toggleCanal(c)">
+                {{ canalLabel(c) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Frecuencia</span>
+          <div class="radio-pill-group">
+            @for (f of frecuencias; track f) {
+              <button class="radio-pill" [class.active]="frecuencia() === f" (click)="frecuencia.set(f)">{{ f }}</button>
+            }
+          </div>
+        </div>
+
+        <button class="btn-primary" (click)="guardar()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon>
+          {{ editandoId() ? 'Guardar cambios' : 'Crear alerta' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,187 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Mis negocios"
+    subtitle="Pipeline: por postular → en preparación → postulado → adjudicado"
+    icon="lucide:briefcase-business">
+  </app-page-header>
+
+  @if (pestana() === 'negocios') {
+    <div class="business-tabs"><button class="active" (click)="pestana.set('negocios')">Mis negocios <span>{{ negocios().length }}</span></button><button (click)="pestana.set('postulaciones')">Postulaciones</button></div>
+    <div class="business-toolbar"><select class="filter-select"><option>Todos los estados</option><option>Por postular</option><option>En preparación</option></select><select class="filter-select"><option>Filtrar por responsable</option></select><button class="btn-ghost"><iconify-icon icon="lucide:filter" width="15"></iconify-icon> Filtrar</button><div class="business-toolbar__search"><iconify-icon icon="lucide:search" width="15"></iconify-icon><input placeholder="Filtra por ID o palabra clave"></div></div>
+    <div class="business-table-wrap"><table class="business-table"><thead><tr><th></th><th>Identificador<br>convocatoria</th><th>Descripción del objeto</th><th>Entidad</th><th>Tipo</th><th>Monto disponible</th><th>Presentación de ofertas</th><th>Estado</th><th></th></tr></thead><tbody>@for (post of negocios(); track post.id) {<tr><td><iconify-icon class="business-bookmark" icon="lucide:bookmark" width="17"></iconify-icon></td><td><strong>{{ post.licitacionId }}</strong></td><td><a [routerLink]="['/app/licitacion', post.licitacionId]">{{ post.titulo }}</a></td><td>{{ post.entidad }}</td><td><span class="tag-pill">Proceso</span></td><td>{{ service.formatMonto(post.montoEstimado, post.moneda) }}</td><td>{{ post.fechaCierre }}</td><td><span class="badge badge-abierta">{{ estadoLabel(post.estado) }}</span></td><td><a class="business-open" [routerLink]="['/app/licitacion', post.licitacionId]">Abrir <iconify-icon icon="lucide:arrow-up-right" width="13"></iconify-icon></a></td></tr>} @empty {<tr><td colspan="9" class="business-empty">Aún no sigues ningún proceso. Entra a una licitación y selecciona “Seguir proceso”.</td></tr>}</tbody></table></div>
+  } @else {
+  <div class="business-tabs"><button (click)="pestana.set('negocios')">Mis negocios <span>{{ negocios().length }}</span></button><button class="active" (click)="pestana.set('postulaciones')">Postulaciones</button></div>
+  <div class="kanban-board">
+    @for (col of estados; track col.id) {
+      <div class="kanban-column">
+        <div class="kanban-column__header">
+          <span>{{ col.label }}</span>
+          <span class="kanban-column__count">{{ columnas().get(col.id)?.length ?? 0 }}</span>
+        </div>
+
+        <div
+          class="kanban-column__list"
+          cdkDropList
+          [id]="col.id"
+          [cdkDropListData]="columnas().get(col.id) ?? []"
+          [cdkDropListConnectedTo]="columnIds"
+          (cdkDropListDropped)="drop($event, col.id)">
+
+          @for (post of columnas().get(col.id); track post.id) {
+            <div class="kanban-card" cdkDrag (click)="abrirFicha(post.id)">
+              <div class="kanban-card__title">{{ post.titulo }}</div>
+              <div class="kanban-card__entity">{{ post.entidad }}</div>
+
+              <div class="kanban-card__progress">
+                <div class="kanban-card__progress-bar">
+                  <div class="kanban-card__progress-fill" [style.width.%]="service.progresoChecklist(post)"></div>
+                </div>
+                <span>{{ service.progresoChecklist(post) }}%</span>
+              </div>
+
+              <div class="kanban-card__footer">
+                <span class="kanban-card__monto">{{ service.formatMonto(post.montoEstimado, post.moneda) }}</span>
+                @if (post.responsable) {
+                  <span class="kanban-card__avatar" [title]="post.responsable">{{ post.responsable.charAt(0) }}</span>
+                } @else {
+                  <span class="kanban-card__avatar kanban-card__avatar--empty" title="Sin asignar">
+                    <iconify-icon icon="lucide:user" width="12"></iconify-icon>
+                  </span>
+                }
+              </div>
+              <div class="kanban-card__deadline">
+                <iconify-icon icon="lucide:calendar" width="12"></iconify-icon>
+                Cierra {{ post.fechaCierre }}
+              </div>
+
+              @if (expedientesService.getByPostulacionId(post.id); as exp) {
+                <div class="kanban-card__expediente" [class.kanban-card__expediente--listo]="expedientesService.validarCompletitud(exp)">
+                  <iconify-icon icon="lucide:folder-check" width="12"></iconify-icon>
+                  Expediente {{ expedientesService.porcentajeCompletitud(exp) }}%
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="kanban-column__empty">Sin postulaciones aquí</div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  }
+</div>
+
+@if (seleccionada(); as post) {
+  <div class="ficha-overlay" (click)="cerrarFicha()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">{{ post.titulo }}</div>
+          <div class="ficha-panel__entity">{{ post.entidad }}</div>
+        </div>
+        <button class="icon-btn" (click)="cerrarFicha()">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Estado</span>
+          <div class="ficha-estado-select">
+            @for (e of estados; track e.id) {
+              <button
+                class="ficha-estado-chip"
+                [class.active]="post.estado === e.id"
+                (click)="cambiarEstado(post.id, e.id)">
+                {{ e.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Responsable</span>
+          <select
+            class="filter-select"
+            [ngModel]="post.responsable ?? ''"
+            (ngModelChange)="onResponsableChange(post.id, $event)">
+            <option value="">Sin asignar</option>
+            @for (r of service.responsablesDisponibles; track r) {
+              <option [value]="r">{{ r }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Monto estimado</span>
+          <span class="detail-field__value">{{ service.formatMonto(post.montoEstimado, post.moneda) }}</span>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Fecha de cierre</span>
+          <span class="detail-field__value">{{ post.fechaCierre }}</span>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section__title">
+            <iconify-icon icon="lucide:list-checks" width="15"></iconify-icon>
+            Checklist ({{ service.progresoChecklist(post) }}%)
+          </div>
+          <div class="checklist">
+            @for (item of post.checklist; track item.id) {
+              <label class="checklist-item">
+                <input type="checkbox" [checked]="item.completado" (change)="toggleItem(post.id, item.id)" />
+                <span [class.checklist-item--done]="item.completado">{{ item.texto }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section__title">
+            <iconify-icon icon="lucide:message-square" width="15"></iconify-icon>
+            Comentarios
+          </div>
+          <div class="comentarios-list">
+            @for (c of post.comentarios; track c.id) {
+              <div class="comentario-item">
+                <div class="comentario-item__head">
+                  <strong>{{ c.autor }}</strong>
+                  <span>{{ c.fecha }}</span>
+                </div>
+                <p>{{ c.texto }}</p>
+              </div>
+            } @empty {
+              <p class="ficha-empty-text">Aún no hay comentarios.</p>
+            }
+          </div>
+          <div class="comentario-form">
+            <input
+              class="form-input comentario-input"
+              placeholder="Escribe un comentario…"
+              [ngModel]="nuevoComentario()"
+              (ngModelChange)="nuevoComentario.set($event)"
+              (keyup.enter)="enviarComentario(post.id)" />
+            <button class="icon-btn" (click)="enviarComentario(post.id)">
+              <iconify-icon icon="lucide:send" width="15"></iconify-icon>
+            </button>
+          </div>
+        </div>
+
+        @if (expedientesService.getByPostulacionId(post.id); as exp) {
+          <span class="ficha-empty-text">
+            <iconify-icon icon="lucide:folder-check" width="14"></iconify-icon>
+            Expediente {{ expedientesService.porcentajeCompletitud(exp) }}% completo
+            @if (exp.exportado) { · Exportado }
+          </span>
+        }
+
+        <button class="btn-ghost ficha-panel__expediente" (click)="abrirExpediente()">
+          <iconify-icon icon="lucide:folder-check" width="15"></iconify-icon>
+          {{ expedientesService.getByPostulacionId(post.id) ? 'Abrir expediente' : 'Iniciar expediente' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,107 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Gestión de equipo"
+    subtitle="Miembros, roles y responsables asignados a postulaciones"
+    icon="lucide:users">
+  </app-page-header>
+
+  <div class="fuentes-toolbar">
+    <button class="btn-primary" (click)="abrirInvitar()">
+      <iconify-icon icon="lucide:user-plus" width="16"></iconify-icon> Invitar miembro
+    </button>
+  </div>
+
+  @if (service.miembros().length === 0) {
+    <app-empty-state
+      icon="lucide:user-plus"
+      title="Solo tú estás en el equipo por ahora"
+      description="Invita miembros por email y asígnales un rol (admin, analista o solo lectura).">
+    </app-empty-state>
+  } @else {
+    <div class="card-grid">
+      @for (m of service.miembros(); track m.id) {
+        <div class="entity-card entity-card--member">
+          <div class="entity-card__icon avatar">{{ m.iniciales }}</div>
+          <div class="entity-card__body">
+            <div class="entity-card__title">{{ m.nombre }}</div>
+            <div class="entity-card__subtitle">{{ m.email }}</div>
+
+            <div class="member-card__row">
+              <span class="badge" [class]="'badge-' + m.rol">{{ rolLabel(m.rol) }}</span>
+              @if (m.estado === 'invitacion-pendiente') {
+                <span class="badge badge-por-cerrar">Invitación pendiente</span>
+              }
+            </div>
+
+            <div class="member-card__actions">
+              <select class="filter-select" [ngModel]="m.rol" (ngModelChange)="service.cambiarRol(m.id, $event)">
+                @for (r of roles; track r.id) {
+                  <option [value]="r.id">{{ r.label }}</option>
+                }
+              </select>
+
+              @if (m.estado === 'invitacion-pendiente') {
+                <button class="icon-btn" title="Reenviar invitación" (click)="service.reenviarInvitacion(m.id)">
+                  <iconify-icon icon="lucide:send" width="14"></iconify-icon>
+                </button>
+              }
+              <button class="icon-btn" title="Quitar del equipo" (click)="service.eliminarMiembro(m.id)">
+                <iconify-icon icon="lucide:trash-2" width="14"></iconify-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (mostrarInvitar()) {
+  <div class="ficha-overlay" (click)="mostrarInvitar.set(false)">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">Invitar miembro</div>
+          <div class="ficha-panel__entity">Recibirá un correo de invitación</div>
+        </div>
+        <button class="icon-btn" (click)="mostrarInvitar.set(false)">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="Ej: Martín Herrera"
+              [ngModel]="nombreInvitado()" (ngModelChange)="nombreInvitado.set($event)" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <div class="input-wrap">
+            <input class="form-input" type="email" placeholder="nombre@empresa.com"
+              [ngModel]="emailInvitado()" (ngModelChange)="emailInvitado.set($event)" />
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Rol</span>
+          <div class="radio-pill-group">
+            @for (r of roles; track r.id) {
+              <button class="radio-pill" [class.active]="rolInvitado() === r.id" (click)="rolInvitado.set(r.id)">
+                {{ r.label }}
+              </button>
+            }
+          </div>
+          <p class="ficha-empty-text">{{ rolDescripcion(rolInvitado()) }}</p>
+        </div>
+
+        <button class="btn-primary" (click)="enviarInvitacion()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon> Enviar invitación
+        </button>
+      </div>
+    </div>
+  </div>
+}

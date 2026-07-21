@@ -1,0 +1,60 @@
+<app-gradient-bg></app-gradient-bg>
+
+<div class="theme-toggle-fixed">
+  <app-theme-toggle></app-theme-toggle>
+</div>
+
+<div class="auth-page">
+  <div class="auth-card" #card>
+    <div class="auth-card__logo gsap-in">
+      <iconify-icon icon="lucide:gavel" width="22"></iconify-icon>
+      <span>LicitaLAB</span>
+    </div>
+
+    <h1 class="auth-card__title gsap-in">Crea tu cuenta</h1>
+    <p class="auth-card__subtitle gsap-in">Empieza a centralizar tus oportunidades de licitación</p>
+
+    <form class="auth-form" (ngSubmit)="onSubmit()">
+      <div class="form-group gsap-in">
+        <label class="form-label">Nombre de la empresa</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:building-2" width="18"></iconify-icon>
+          <input class="form-input" type="text" name="companyName" [(ngModel)]="companyName" placeholder="Mi Empresa S.A." />
+        </div>
+      </div>
+
+      <div class="form-group gsap-in">
+        <label class="form-label">RUC / RUT</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:file-badge" width="18"></iconify-icon>
+          <input class="form-input" type="text" name="ruc" [(ngModel)]="ruc" placeholder="20123456789" />
+        </div>
+      </div>
+
+      <div class="form-group gsap-in">
+        <label class="form-label">Correo electrónico</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:mail" width="18"></iconify-icon>
+          <input class="form-input" type="email" name="email" [(ngModel)]="email" placeholder="tucorreo@empresa.com" />
+        </div>
+      </div>
+
+      <div class="form-group gsap-in">
+        <label class="form-label">Contraseña</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:lock" width="18"></iconify-icon>
+          <input class="form-input" type="password" name="password" [(ngModel)]="password" placeholder="••••••••" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary gsap-in">
+        Crear cuenta
+        <iconify-icon icon="lucide:arrow-right" width="18"></iconify-icon>
+      </button>
+    </form>
+
+    <p class="auth-footer gsap-in">
+      ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+    </p>
+  </div>
+</div>

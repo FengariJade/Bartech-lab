@@ -1,0 +1,44 @@
+<header class="topbar">
+  <div class="topbar__search">
+    <iconify-icon icon="lucide:search" width="16"></iconify-icon>
+    <input type="text" placeholder="Buscar licitaciones, documentos..." />
+  </div>
+
+  <div class="topbar__actions">
+    <button class="icon-btn">
+      <iconify-icon icon="lucide:bell" width="18"></iconify-icon>
+      <span class="icon-btn__dot"></span>
+    </button>
+
+    <app-theme-toggle></app-theme-toggle>
+
+    <div class="topbar__user-wrap">
+      <button class="topbar__user" (click)="toggleMenu()">
+        <div class="avatar">{{ auth.usuario()?.iniciales }}</div>
+        <div class="topbar__user-info">
+          <span class="topbar__user-name">{{ auth.usuario()?.nombre }}</span>
+          <span class="topbar__user-role">{{ auth.usuario()?.rol }}</span>
+        </div>
+        <iconify-icon icon="lucide:chevron-down" width="14"></iconify-icon>
+      </button>
+
+      @if (menuAbierto()) {
+        <div class="topbar__user-menu">
+          <a class="topbar__user-menu-item" routerLink="/app/perfil-empresa" (click)="menuAbierto.set(false)">
+            <iconify-icon icon="lucide:building-2" width="15"></iconify-icon>
+            Perfil de empresa
+          </a>
+          <a class="topbar__user-menu-item" routerLink="/app/perfil-empresa" (click)="menuAbierto.set(false)">
+            <iconify-icon icon="lucide:settings" width="15"></iconify-icon>
+            Preferencias
+          </a>
+          <div class="topbar__user-menu-divider"></div>
+          <button class="topbar__user-menu-item topbar__user-menu-item--danger" (click)="cerrarSesion()">
+            <iconify-icon icon="lucide:log-out" width="15"></iconify-icon>
+            Cerrar sesión
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</header>

@@ -1,0 +1,163 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Fuentes de extracción"
+    subtitle="Portales oficiales y páginas personalizadas que alimentan la plataforma"
+    icon="lucide:radar">
+  </app-page-header>
+
+  <div class="fuentes-toolbar">
+    <button class="btn-primary" (click)="abrirForm()">
+      <iconify-icon icon="lucide:plus" width="16"></iconify-icon> Agregar fuente
+    </button>
+  </div>
+
+  @if (service.fuentes().length === 0) {
+    <app-empty-state
+      icon="lucide:radar"
+      title="No hay fuentes configuradas"
+      description="Agrega una fuente oficial (Mercado Público, SEACE) o una página personalizada.">
+    </app-empty-state>
+  } @else {
+    <div class="fuente-grid">
+      @for (f of service.fuentes(); track f.id) {
+        <div class="fuente-card">
+          <div class="fuente-card__top">
+            <div class="fuente-card__id">
+              <div class="fuente-card__icon">
+                <iconify-icon [icon]="f.tipo === 'oficial' ? 'lucide:landmark' : 'lucide:globe'" width="18"></iconify-icon>
+              </div>
+              <div style="min-width: 0;">
+                <div class="fuente-card__name">
+                  <span class="status-dot" [class.status-dot--activa]="f.activa" [class.status-dot--pausada]="!f.activa"></span>
+                  {{ f.nombre }}
+                </div>
+                <div class="fuente-card__sub">{{ f.url ?? (f.tipo === 'oficial' ? 'Fuente oficial' : '') }}</div>
+              </div>
+            </div>
+
+            <div class="fuente-card__actions">
+              <button class="icon-btn" title="Ejecutar extracción ahora" (click)="service.ejecutarExtraccion(f.id)">
+                <iconify-icon icon="lucide:refresh-cw" width="15"></iconify-icon>
+              </button>
+              <label class="switch">
+                <input type="checkbox" [checked]="f.activa" (change)="service.toggleActiva(f.id)" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="fuente-card__meta">
+            <div class="fuente-card__meta-item">
+              <span>Frecuencia</span>
+              <span>{{ f.frecuencia }}</span>
+            </div>
+            <div class="fuente-card__meta-item">
+              <span>Última extracción</span>
+              <span>{{ f.historial[0]?.fecha ?? 'Sin registros' }}</span>
+            </div>
+            <div class="fuente-card__meta-item">
+              <span>Últimos documentos</span>
+              <span>{{ f.historial[0]?.documentosObtenidos ?? 0 }}</span>
+            </div>
+          </div>
+
+          @if (f.reglasExtraccion) {
+            <div class="fuente-card__meta-item" style="margin-top: 10px;">
+              <span>Reglas de extracción</span>
+              <span style="font-weight: 400; font-size: 12.5px; color: var(--text-secondary);">{{ f.reglasExtraccion }}</span>
+            </div>
+          }
+
+          <button class="fuente-card__toggle-hist" (click)="toggleHistorial(f.id)">
+            <iconify-icon [icon]="historialAbierto() === f.id ? 'lucide:chevron-up' : 'lucide:chevron-down'" width="14"></iconify-icon>
+            Historial de extracciones ({{ f.historial.length }})
+          </button>
+
+          @if (historialAbierto() === f.id) {
+            <div class="extraccion-log">
+              @for (log of f.historial; track log.id) {
+                <div class="extraccion-log-item" [class.extraccion-log-item--exito]="log.estado === 'exito'" [class.extraccion-log-item--error]="log.estado === 'error'">
+                  <div class="extraccion-log-item__icon">
+                    <iconify-icon [icon]="log.estado === 'exito' ? 'lucide:check' : 'lucide:x'" width="12"></iconify-icon>
+                  </div>
+                  <span><strong>{{ log.fecha }}</strong> — {{ log.estado === 'exito' ? (log.documentosObtenidos + ' documentos obtenidos') : (log.detalle ?? 'Error en la extracción') }}</span>
+                </div>
+              } @empty {
+                <div class="ficha-empty-text">Aún no hay extracciones registradas.</div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (mostrarForm()) {
+  <div class="ficha-overlay" (click)="cerrarForm()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">Nueva fuente</div>
+          <div class="ficha-panel__entity">Oficial o página personalizada</div>
+        </div>
+        <button class="icon-btn" (click)="cerrarForm()">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="type-toggle">
+          <button [class.active]="tipoNueva() === 'oficial'" (click)="tipoNueva.set('oficial')">Fuente oficial</button>
+          <button [class.active]="tipoNueva() === 'personalizada'" (click)="tipoNueva.set('personalizada')">Página personalizada</button>
+        </div>
+
+        @if (tipoNueva() === 'oficial') {
+          <div class="ficha-field">
+            <span class="detail-field__label">Portal</span>
+            <div class="radio-pill-group">
+              @for (p of portalesOficiales; track p) {
+                <button class="radio-pill" [class.active]="portalSeleccionado() === p" (click)="portalSeleccionado.set(p)">{{ p }}</button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="form-group">
+            <label class="form-label">Nombre de la fuente</label>
+            <div class="input-wrap">
+              <input class="form-input" type="text" placeholder="Ej: Portal de compras Municipalidad X"
+                [ngModel]="nombrePersonalizada()" (ngModelChange)="nombrePersonalizada.set($event)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL</label>
+            <div class="input-wrap">
+              <input class="form-input" type="url" placeholder="https://..."
+                [ngModel]="urlPersonalizada()" (ngModelChange)="urlPersonalizada.set($event)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reglas de extracción</label>
+            <div class="input-wrap">
+              <input class="form-input" type="text" placeholder="Selectores o reglas para extraer documentos"
+                [ngModel]="reglasPersonalizada()" (ngModelChange)="reglasPersonalizada.set($event)" />
+            </div>
+          </div>
+        }
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Frecuencia de extracción</span>
+          <div class="radio-pill-group">
+            @for (fr of frecuencias; track fr) {
+              <button class="radio-pill" [class.active]="frecuenciaSeleccionada() === fr" (click)="frecuenciaSeleccionada.set(fr)">{{ fr }}</button>
+            }
+          </div>
+        </div>
+
+        <button class="btn-primary" (click)="guardar()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon> Guardar fuente
+        </button>
+      </div>
+    </div>
+  </div>
+}

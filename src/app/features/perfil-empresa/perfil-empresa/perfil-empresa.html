@@ -1,0 +1,157 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Perfil de empresa"
+    subtitle="Datos de empresa, preferencias de notificación y seguridad"
+    icon="lucide:building-2">
+  </app-page-header>
+
+  <div class="type-toggle">
+    <button [class.active]="tab() === 'datos'" (click)="tab.set('datos')">Datos de empresa</button>
+    <button [class.active]="tab() === 'notificaciones'" (click)="tab.set('notificaciones')">Notificaciones</button>
+    <button [class.active]="tab() === 'seguridad'" (click)="tab.set('seguridad')">Seguridad</button>
+  </div>
+
+  @if (tab() === 'datos') {
+    <div class="detail-section">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Razón social</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().razonSocial"
+              (ngModelChange)="actualizarCampo('razonSocial', $event)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">RUC / RUT</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().ruc"
+              (ngModelChange)="actualizarCampo('ruc', $event)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Rubro</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().rubro"
+              (ngModelChange)="actualizarCampo('rubro', $event)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">País</label>
+          <select class="filter-select" [ngModel]="form().pais" (ngModelChange)="actualizarCampo('pais', $event)">
+            @for (p of paises; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Dirección</label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" [ngModel]="form().direccion"
+            (ngModelChange)="actualizarCampo('direccion', $event)" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" [ngModel]="form().telefono"
+            (ngModelChange)="actualizarCampo('telefono', $event)" />
+        </div>
+      </div>
+
+      <button class="btn-primary" (click)="guardarDatos()">
+        <iconify-icon icon="lucide:check" width="16"></iconify-icon> Guardar cambios
+      </button>
+      @if (guardadoOk()) {
+        <span class="form-success">Datos de empresa actualizados.</span>
+      }
+    </div>
+  }
+
+  @if (tab() === 'notificaciones') {
+    <div class="detail-section">
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Alertas de nuevas licitaciones</div>
+          <div class="pref-row__desc">Recibe un correo cuando una alerta guardada encuentre coincidencias</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="service.preferencias().emailAlertas" (change)="togglePreferencia('emailAlertas')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Recordatorios de fechas clave</div>
+          <div class="pref-row__desc">Correo con los recordatorios configurados en el calendario</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="service.preferencias().emailRecordatorios" (change)="togglePreferencia('emailRecordatorios')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Notificaciones push</div>
+          <div class="pref-row__desc">Avisos en tiempo real en el navegador o app móvil</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="service.preferencias().pushActivo" (change)="togglePreferencia('pushActivo')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Resumen semanal</div>
+          <div class="pref-row__desc">Un correo cada lunes con el estado de tu pipeline</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="service.preferencias().resumenSemanal" (change)="togglePreferencia('resumenSemanal')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'seguridad') {
+    <div class="detail-section">
+      <div class="form-group">
+        <label class="form-label">Contraseña actual</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordActual()" (ngModelChange)="passwordActual.set($event)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nueva contraseña</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordNueva()" (ngModelChange)="passwordNueva.set($event)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirmar nueva contraseña</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordConfirmar()" (ngModelChange)="passwordConfirmar.set($event)" />
+        </div>
+      </div>
+
+      @if (errorPassword()) {
+        <p class="form-error">{{ errorPassword() }}</p>
+      }
+      @if (passwordOk()) {
+        <span class="form-success">Contraseña actualizada correctamente.</span>
+      }
+
+      <button class="btn-primary" (click)="cambiarPassword()">
+        <iconify-icon icon="lucide:shield-check" width="16"></iconify-icon> Actualizar contraseña
+      </button>
+    </div>
+  }
+</div>

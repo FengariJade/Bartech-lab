@@ -1,0 +1,424 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Configuración"
+    subtitle="Empresa, notificaciones, seguridad, fuentes y equipo"
+    icon="lucide:settings">
+  </app-page-header>
+
+  <div class="reportes-tabs">
+    <button class="reportes-tab" [class.active]="tab() === 'empresa'" (click)="tab.set('empresa')">Empresa</button>
+    <button class="reportes-tab" [class.active]="tab() === 'notificaciones'" (click)="tab.set('notificaciones')">Notificaciones</button>
+    <button class="reportes-tab" [class.active]="tab() === 'seguridad'" (click)="tab.set('seguridad')">Seguridad</button>
+    <button class="reportes-tab" [class.active]="tab() === 'fuentes'" (click)="tab.set('fuentes')">Fuentes</button>
+    <button class="reportes-tab" [class.active]="tab() === 'equipo'" (click)="tab.set('equipo')">Equipo</button>
+  </div>
+
+  <!-- ===== EMPRESA ===== -->
+  @if (tab() === 'empresa') {
+    <div class="detail-section">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Razón social</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().razonSocial"
+              (ngModelChange)="actualizarCampo('razonSocial', $event)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">RUC / RUT</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().ruc"
+              (ngModelChange)="actualizarCampo('ruc', $event)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Rubro</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" [ngModel]="form().rubro"
+              (ngModelChange)="actualizarCampo('rubro', $event)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">País</label>
+          <select class="filter-select" [ngModel]="form().pais" (ngModelChange)="actualizarCampo('pais', $event)">
+            @for (p of paises; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Dirección</label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" [ngModel]="form().direccion"
+            (ngModelChange)="actualizarCampo('direccion', $event)" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" [ngModel]="form().telefono"
+            (ngModelChange)="actualizarCampo('telefono', $event)" />
+        </div>
+      </div>
+
+      <button class="btn-primary" (click)="guardarDatos()">
+        <iconify-icon icon="lucide:check" width="16"></iconify-icon> Guardar cambios
+      </button>
+      @if (guardadoOk()) {
+        <span class="form-success">Datos de empresa actualizados.</span>
+      }
+    </div>
+  }
+
+  <!-- ===== NOTIFICACIONES ===== -->
+  @if (tab() === 'notificaciones') {
+    <div class="detail-section">
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Alertas de nuevas licitaciones</div>
+          <div class="pref-row__desc">Recibe un correo cuando una alerta guardada encuentre coincidencias</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="empresaService.preferencias().emailAlertas" (change)="togglePreferencia('emailAlertas')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Recordatorios de fechas clave</div>
+          <div class="pref-row__desc">Correo con los recordatorios configurados en el calendario</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="empresaService.preferencias().emailRecordatorios" (change)="togglePreferencia('emailRecordatorios')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Notificaciones push</div>
+          <div class="pref-row__desc">Avisos en tiempo real en el navegador o app móvil</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="empresaService.preferencias().pushActivo" (change)="togglePreferencia('pushActivo')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+
+      <div class="pref-row">
+        <div>
+          <div class="pref-row__title">Resumen semanal</div>
+          <div class="pref-row__desc">Un correo cada lunes con el estado de tu pipeline</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="empresaService.preferencias().resumenSemanal" (change)="togglePreferencia('resumenSemanal')" />
+          <span class="switch__track"></span>
+        </label>
+      </div>
+    </div>
+  }
+
+  <!-- ===== SEGURIDAD ===== -->
+  @if (tab() === 'seguridad') {
+    <div class="detail-section">
+      <div class="form-group">
+        <label class="form-label">Contraseña actual</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordActual()" (ngModelChange)="passwordActual.set($event)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nueva contraseña</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordNueva()" (ngModelChange)="passwordNueva.set($event)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirmar nueva contraseña</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" [ngModel]="passwordConfirmar()" (ngModelChange)="passwordConfirmar.set($event)" />
+        </div>
+      </div>
+
+      @if (errorPassword()) {
+        <p class="form-error">{{ errorPassword() }}</p>
+      }
+      @if (passwordOk()) {
+        <span class="form-success">Contraseña actualizada correctamente.</span>
+      }
+
+      <button class="btn-primary" (click)="cambiarPassword()">
+        <iconify-icon icon="lucide:shield-check" width="16"></iconify-icon> Actualizar contraseña
+      </button>
+    </div>
+  }
+
+  <!-- ===== FUENTES ===== -->
+  @if (tab() === 'fuentes') {
+    <div class="fuentes-toolbar">
+      <button class="btn-primary" (click)="abrirFormFuente()">
+        <iconify-icon icon="lucide:plus" width="16"></iconify-icon> Agregar fuente
+      </button>
+    </div>
+
+    @if (fuentesService.fuentes().length === 0) {
+      <app-empty-state
+        icon="lucide:radar"
+        title="No hay fuentes configuradas"
+        description="Agrega una fuente oficial (Mercado Público, SEACE) o una página personalizada.">
+      </app-empty-state>
+    } @else {
+      <div class="fuente-grid">
+        @for (f of fuentesService.fuentes(); track f.id) {
+          <div class="fuente-card">
+            <div class="fuente-card__top">
+              <div class="fuente-card__id">
+                <div class="fuente-card__icon">
+                  <iconify-icon [icon]="f.tipo === 'oficial' ? 'lucide:landmark' : 'lucide:globe'" width="18"></iconify-icon>
+                </div>
+                <div style="min-width: 0;">
+                  <div class="fuente-card__name">
+                    <span class="status-dot" [class.status-dot--activa]="f.activa" [class.status-dot--pausada]="!f.activa"></span>
+                    {{ f.nombre }}
+                  </div>
+                  <div class="fuente-card__sub">{{ f.url ?? (f.tipo === 'oficial' ? 'Fuente oficial' : '') }}</div>
+                </div>
+              </div>
+
+              <div class="fuente-card__actions">
+                <button class="icon-btn" title="Ejecutar extracción ahora" (click)="fuentesService.ejecutarExtraccion(f.id)">
+                  <iconify-icon icon="lucide:refresh-cw" width="15"></iconify-icon>
+                </button>
+                <label class="switch">
+                  <input type="checkbox" [checked]="f.activa" (change)="fuentesService.toggleActiva(f.id)" />
+                  <span class="switch__track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="fuente-card__meta">
+              <div class="fuente-card__meta-item">
+                <span>Frecuencia</span>
+                <span>{{ f.frecuencia }}</span>
+              </div>
+              <div class="fuente-card__meta-item">
+                <span>Última extracción</span>
+                <span>{{ f.historial[0]?.fecha ?? 'Sin registros' }}</span>
+              </div>
+              <div class="fuente-card__meta-item">
+                <span>Últimos documentos</span>
+                <span>{{ f.historial[0]?.documentosObtenidos ?? 0 }}</span>
+              </div>
+            </div>
+
+            @if (f.reglasExtraccion) {
+              <div class="fuente-card__meta-item" style="margin-top: 10px;">
+                <span>Reglas de extracción</span>
+                <span style="font-weight: 400; font-size: 12.5px; color: var(--text-secondary);">{{ f.reglasExtraccion }}</span>
+              </div>
+            }
+
+            <button class="fuente-card__toggle-hist" (click)="toggleHistorialFuente(f.id)">
+              <iconify-icon [icon]="historialFuenteAbierto() === f.id ? 'lucide:chevron-up' : 'lucide:chevron-down'" width="14"></iconify-icon>
+              Historial de extracciones ({{ f.historial.length }})
+            </button>
+
+            @if (historialFuenteAbierto() === f.id) {
+              <div class="extraccion-log">
+                @for (log of f.historial; track log.id) {
+                  <div class="extraccion-log-item" [class.extraccion-log-item--exito]="log.estado === 'exito'" [class.extraccion-log-item--error]="log.estado === 'error'">
+                    <div class="extraccion-log-item__icon">
+                      <iconify-icon [icon]="log.estado === 'exito' ? 'lucide:check' : 'lucide:x'" width="12"></iconify-icon>
+                    </div>
+                    <span><strong>{{ log.fecha }}</strong> — {{ log.estado === 'exito' ? (log.documentosObtenidos + ' documentos obtenidos') : (log.detalle ?? 'Error en la extracción') }}</span>
+                  </div>
+                } @empty {
+                  <div class="ficha-empty-text">Aún no hay extracciones registradas.</div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- ===== EQUIPO ===== -->
+  @if (tab() === 'equipo') {
+    <div class="fuentes-toolbar">
+      <button class="btn-primary" (click)="abrirInvitar()">
+        <iconify-icon icon="lucide:user-plus" width="16"></iconify-icon> Invitar miembro
+      </button>
+    </div>
+
+    @if (equipoService.miembros().length === 0) {
+      <app-empty-state
+        icon="lucide:user-plus"
+        title="Solo tú estás en el equipo por ahora"
+        description="Invita miembros por email y asígnales un rol (admin, analista o solo lectura).">
+      </app-empty-state>
+    } @else {
+      <div class="card-grid">
+        @for (m of equipoService.miembros(); track m.id) {
+          <div class="entity-card entity-card--member">
+            <div class="entity-card__icon avatar">{{ m.iniciales }}</div>
+            <div class="entity-card__body">
+              <div class="entity-card__title">{{ m.nombre }}</div>
+              <div class="entity-card__subtitle">{{ m.email }}</div>
+
+              <div class="member-card__row">
+                <span class="badge" [class]="'badge-' + m.rol">{{ rolLabel(m.rol) }}</span>
+                @if (m.estado === 'invitacion-pendiente') {
+                  <span class="badge badge-por-cerrar">Invitación pendiente</span>
+                }
+              </div>
+
+              <div class="member-card__actions">
+                <select class="filter-select" [ngModel]="m.rol" (ngModelChange)="equipoService.cambiarRol(m.id, $event)">
+                  @for (r of roles; track r.id) {
+                    <option [value]="r.id">{{ r.label }}</option>
+                  }
+                </select>
+
+                @if (m.estado === 'invitacion-pendiente') {
+                  <button class="icon-btn" title="Reenviar invitación" (click)="equipoService.reenviarInvitacion(m.id)">
+                    <iconify-icon icon="lucide:send" width="14"></iconify-icon>
+                  </button>
+                }
+                <button class="icon-btn" title="Quitar del equipo" (click)="equipoService.eliminarMiembro(m.id)">
+                  <iconify-icon icon="lucide:trash-2" width="14"></iconify-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (mostrarFormFuente()) {
+  <div class="ficha-overlay" (click)="cerrarFormFuente()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">Nueva fuente</div>
+          <div class="ficha-panel__entity">Oficial o página personalizada</div>
+        </div>
+        <button class="icon-btn" (click)="cerrarFormFuente()">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="type-toggle">
+          <button [class.active]="tipoNueva() === 'oficial'" (click)="tipoNueva.set('oficial')">Fuente oficial</button>
+          <button [class.active]="tipoNueva() === 'personalizada'" (click)="tipoNueva.set('personalizada')">Página personalizada</button>
+        </div>
+
+        @if (tipoNueva() === 'oficial') {
+          <div class="ficha-field">
+            <span class="detail-field__label">Portal</span>
+            <div class="radio-pill-group">
+              @for (p of portalesOficiales; track p) {
+                <button class="radio-pill" [class.active]="portalSeleccionado() === p" (click)="portalSeleccionado.set(p)">{{ p }}</button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="form-group">
+            <label class="form-label">Nombre de la fuente</label>
+            <div class="input-wrap">
+              <input class="form-input" type="text" placeholder="Ej: Portal de compras Municipalidad X"
+                [ngModel]="nombrePersonalizada()" (ngModelChange)="nombrePersonalizada.set($event)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL</label>
+            <div class="input-wrap">
+              <input class="form-input" type="url" placeholder="https://..."
+                [ngModel]="urlPersonalizada()" (ngModelChange)="urlPersonalizada.set($event)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reglas de extracción</label>
+            <div class="input-wrap">
+              <input class="form-input" type="text" placeholder="Selectores o reglas para extraer documentos"
+                [ngModel]="reglasPersonalizada()" (ngModelChange)="reglasPersonalizada.set($event)" />
+            </div>
+          </div>
+        }
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Frecuencia de extracción</span>
+          <div class="radio-pill-group">
+            @for (fr of frecuencias; track fr) {
+              <button class="radio-pill" [class.active]="frecuenciaSeleccionada() === fr" (click)="frecuenciaSeleccionada.set(fr)">{{ fr }}</button>
+            }
+          </div>
+        </div>
+
+        <button class="btn-primary" (click)="guardarFuente()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon> Guardar fuente
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (mostrarInvitar()) {
+  <div class="ficha-overlay" (click)="mostrarInvitar.set(false)">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">Invitar miembro</div>
+          <div class="ficha-panel__entity">Recibirá un correo de invitación</div>
+        </div>
+        <button class="icon-btn" (click)="mostrarInvitar.set(false)">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="Ej: Martín Herrera"
+              [ngModel]="nombreInvitado()" (ngModelChange)="nombreInvitado.set($event)" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <div class="input-wrap">
+            <input class="form-input" type="email" placeholder="nombre@empresa.com"
+              [ngModel]="emailInvitado()" (ngModelChange)="emailInvitado.set($event)" />
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Rol</span>
+          <div class="radio-pill-group">
+            @for (r of roles; track r.id) {
+              <button class="radio-pill" [class.active]="rolInvitado() === r.id" (click)="rolInvitado.set(r.id)">
+                {{ r.label }}
+              </button>
+            }
+          </div>
+          <p class="ficha-empty-text">{{ rolDescripcion(rolInvitado()) }}</p>
+        </div>
+
+        <button class="btn-primary" (click)="enviarInvitacion()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon> Enviar invitación
+        </button>
+      </div>
+    </div>
+  </div>
+}

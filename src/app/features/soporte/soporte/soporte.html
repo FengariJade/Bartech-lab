@@ -1,0 +1,130 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Centro de ayuda"
+    subtitle="FAQ, tickets de soporte y chat en vivo"
+    icon="lucide:help-circle">
+  </app-page-header>
+
+  <div class="type-toggle">
+    <button [class.active]="tab() === 'faq'" (click)="tab.set('faq')">FAQ</button>
+    <button [class.active]="tab() === 'ticket'" (click)="tab.set('ticket')">Crear ticket</button>
+    <button [class.active]="tab() === 'chat'" (click)="tab.set('chat')">Chat en vivo</button>
+  </div>
+
+  @if (tab() === 'faq') {
+    <div class="input-wrap" style="max-width: 420px; margin-bottom: 18px;">
+      <iconify-icon class="input-icon" icon="lucide:search" width="16"></iconify-icon>
+      <input class="form-input" type="text" placeholder="Buscar en preguntas frecuentes"
+        [ngModel]="busquedaFaq()" (ngModelChange)="busquedaFaq.set($event)" />
+    </div>
+
+    @if (faqsFiltradas().length === 0) {
+      <app-empty-state icon="lucide:search-x" title="Sin resultados" description="Prueba con otras palabras o crea un ticket de soporte."></app-empty-state>
+    } @else {
+      <div class="faq-list">
+        @for (f of faqsFiltradas(); track f.id) {
+          <div class="faq-item">
+            <div class="faq-item__question" (click)="toggleFaq(f.id)">
+              <span>{{ f.pregunta }}</span>
+              <iconify-icon [icon]="faqAbierta() === f.id ? 'lucide:chevron-up' : 'lucide:chevron-down'" width="16"></iconify-icon>
+            </div>
+            @if (faqAbierta() === f.id) {
+              <div class="faq-item__answer">{{ f.respuesta }}</div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (tab() === 'ticket') {
+    <div class="detail-layout" style="grid-template-columns: 380px 1fr;">
+      <div class="detail-main" style="padding: 24px;">
+        <div class="form-group">
+          <label class="form-label">Asunto</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="Ej: No puedo acceder a mi cuenta"
+              [ngModel]="asuntoTicket()" (ngModelChange)="asuntoTicket.set($event)" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label class="form-label">Categoría</label>
+          <div class="radio-pill-group">
+            @for (c of categorias; track c.id) {
+              <button class="radio-pill" [class.active]="categoriaTicket() === c.id" (click)="categoriaTicket.set(c.id)">
+                {{ c.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label class="form-label">Descripción</label>
+          <div class="input-wrap" style="align-items: flex-start;">
+            <textarea class="form-input" rows="4" placeholder="Cuéntanos qué ocurrió con el mayor detalle posible"
+              [ngModel]="descripcionTicket()" (ngModelChange)="descripcionTicket.set($event)"></textarea>
+          </div>
+        </div>
+
+        <button class="btn-primary" style="margin-top: 18px;" (click)="crearTicket()">
+          <iconify-icon icon="lucide:send" width="16"></iconify-icon> Crear ticket
+        </button>
+      </div>
+
+      <div>
+        <div class="detail-section__title" style="margin-bottom: 12px;">
+          <iconify-icon icon="lucide:list" width="15"></iconify-icon> Mis tickets
+        </div>
+        @if (service.tickets().length === 0) {
+          <app-empty-state icon="lucide:ticket" title="No tienes tickets" description="Los tickets que crees aparecerán aquí con su estado."></app-empty-state>
+        } @else {
+          <div class="ticket-list">
+            @for (t of service.tickets(); track t.id) {
+              <div class="ticket-item">
+                <div>
+                  <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">{{ t.asunto }}</div>
+                  <div style="font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px;">
+                    {{ categoriaLabel(t.categoria) }} · {{ t.fecha }}
+                  </div>
+                </div>
+                <span class="badge"
+                  [class.badge-cerrada]="t.estado === 'abierto'"
+                  [class.badge-por-cerrar]="t.estado === 'en-proceso'"
+                  [class.badge-abierta]="t.estado === 'resuelto'">
+                  {{ t.estado === 'abierto' ? 'Abierto' : t.estado === 'en-proceso' ? 'En proceso' : 'Resuelto' }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'chat') {
+    <div class="detail-main" style="max-width: 640px; padding: 20px;">
+      <div class="chat-thread">
+        @if (service.chat().length === 0) {
+          <div class="chat-empty">Escríbenos y un agente de soporte te responderá.</div>
+        }
+        @for (m of service.chat(); track m.id) {
+          <div class="chat-msg" [class.chat-msg--user]="m.rol === 'user'" [class.chat-msg--lia]="m.rol === 'agente'">
+            <div class="chat-msg__bubble">{{ m.texto }}</div>
+            <span style="font-size: 10.5px; color: var(--text-tertiary);">{{ m.hora }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="chat-input-row">
+        <div class="input-wrap" style="flex: 1;">
+          <input class="form-input" type="text" placeholder="Escribe tu mensaje..."
+            [ngModel]="mensajeChat()" (ngModelChange)="mensajeChat.set($event)" (keyup.enter)="enviarMensaje()" />
+        </div>
+        <button class="icon-btn" (click)="enviarMensaje()">
+          <iconify-icon icon="lucide:send" width="16"></iconify-icon>
+        </button>
+      </div>
+    </div>
+  }
+</div>

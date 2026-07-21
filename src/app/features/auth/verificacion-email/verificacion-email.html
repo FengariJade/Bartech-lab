@@ -1,0 +1,60 @@
+<app-gradient-bg></app-gradient-bg>
+
+<div class="theme-toggle-fixed">
+  <app-theme-toggle></app-theme-toggle>
+</div>
+
+<div class="auth-page">
+  <div class="auth-card" #card>
+    <div class="auth-card__logo gsap-in">
+      <iconify-icon icon="lucide:gavel" width="22"></iconify-icon>
+      <span>LicitaLAB</span>
+    </div>
+
+    <div class="auth-icon-badge gsap-in">
+      <iconify-icon icon="lucide:mail-check" width="26"></iconify-icon>
+    </div>
+
+    <h1 class="auth-card__title gsap-in text-center">Verifica tu correo</h1>
+    <p class="auth-card__subtitle gsap-in text-center">
+      Enviamos un código de 6 dígitos a <strong>{{ email() }}</strong>
+    </p>
+
+    <div class="otp-row gsap-in" (paste)="onPaste($event)">
+      @for (d of digits(); track $index) {
+        <input
+          #digit
+          class="otp-box"
+          [class.otp-box--error]="error()"
+          type="text"
+          inputmode="numeric"
+          maxlength="1"
+          [value]="d"
+          (input)="onDigitInput($index, $event)"
+          (keydown)="onDigitKeydown($index, $event)"
+        />
+      }
+    </div>
+
+    @if (error()) {
+      <p class="form-error gsap-in">Ingresa los 6 dígitos del código.</p>
+    }
+
+    <button type="button" class="btn-primary gsap-in" (click)="verificar()" style="margin-top: 20px">
+      Verificar correo
+      <iconify-icon icon="lucide:arrow-right" width="18"></iconify-icon>
+    </button>
+
+    <div class="resend-row gsap-in">
+      @if (puedeReenviar()) {
+        <span>¿No recibiste el código? <button type="button" (click)="reenviar()">Reenviar código</button></span>
+      } @else {
+        <span>Reenviar código en {{ cooldown() }}s</span>
+      }
+    </div>
+
+    <p class="auth-footer gsap-in">
+      ¿Correo equivocado? <a routerLink="/register">Volver a registro</a>
+    </p>
+  </div>
+</div>

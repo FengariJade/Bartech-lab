@@ -1,0 +1,23 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Dashboard"
+    subtitle="Resumen de tu actividad y oportunidades recomendadas"
+    icon="lucide:layout-dashboard">
+  </app-page-header>
+
+  <div class="stat-grid">
+    @for (stat of stats; track stat.label) {
+      <div class="stat-card">
+        <iconify-icon [icon]="stat.icon" width="20"></iconify-icon>
+        <div class="stat-card__value">{{ stat.value }}</div>
+        <div class="stat-card__label">{{ stat.label }}</div>
+      </div>
+    }
+  </div>
+
+  <app-empty-state
+    icon="lucide:bar-chart-3"
+    title="Oportunidades recomendadas y gráfico de adjudicaciones"
+    description="Esta sección se conecta con datos reales en una fase posterior — por ahora es un mockup del layout.">
+  </app-empty-state>
+</div>

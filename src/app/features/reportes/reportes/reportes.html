@@ -1,0 +1,125 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Reportes y estudio de mercado"
+    subtitle="Precios históricos, análisis de competidores y tendencias"
+    icon="lucide:bar-chart-3">
+  </app-page-header>
+
+  <div class="reportes-tabs">
+    <button class="reportes-tab" [class.active]="tab() === 'precios'" (click)="tab.set('precios')">Precios unitarios</button>
+    <button class="reportes-tab" [class.active]="tab() === 'competidores'" (click)="tab.set('competidores')">Análisis de competidores</button>
+    <button class="reportes-tab" [class.active]="tab() === 'comparador'" (click)="tab.set('comparador')">Comparador de licitaciones</button>
+  </div>
+
+  @if (tab() === 'precios') {
+    @if (service.precioPorRubro().length === 0) {
+      <app-empty-state icon="lucide:bar-chart-3" title="Aún no hay datos suficientes" description="Se necesitan licitaciones con montos para calcular precios promedio por rubro."></app-empty-state>
+    } @else {
+      <div class="report-card">
+        <div class="report-card__header">
+          <span class="report-card__title"><iconify-icon icon="lucide:trending-up" width="16"></iconify-icon> Monto promedio por rubro</span>
+          <button class="btn-ghost" style="width: auto; padding: 8px 14px;" (click)="exportar()">
+            <iconify-icon icon="lucide:download" width="14"></iconify-icon> {{ exportado() ? 'Exportado ✓' : 'Exportar' }}
+          </button>
+        </div>
+        @for (r of service.precioPorRubro(); track r.rubro) {
+          <div class="bar-row">
+            <span class="bar-row__label">{{ r.rubro }}</span>
+            <div class="bar-row__track">
+              <div class="bar-row__fill" [style.width.%]="(r.promedio / service.rubroMaximo()) * 100"></div>
+            </div>
+            <span class="bar-row__value">{{ licitacionesService.formatMonto(r.promedio, 'PEN') }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="report-card">
+        <div class="report-card__header">
+          <span class="report-card__title"><iconify-icon icon="lucide:table" width="16"></iconify-icon> Detalle por rubro</span>
+        </div>
+        <table class="report-table">
+          <thead>
+            <tr><th>Rubro</th><th>Licitaciones</th><th>Mínimo</th><th>Promedio</th><th>Máximo</th></tr>
+          </thead>
+          <tbody>
+            @for (r of service.precioPorRubro(); track r.rubro) {
+              <tr>
+                <td>{{ r.rubro }}</td>
+                <td>{{ r.cantidad }}</td>
+                <td>{{ licitacionesService.formatMonto(r.minimo, 'PEN') }}</td>
+                <td>{{ licitacionesService.formatMonto(r.promedio, 'PEN') }}</td>
+                <td>{{ licitacionesService.formatMonto(r.maximo, 'PEN') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  @if (tab() === 'competidores') {
+    <div class="report-card">
+      <div class="report-card__header">
+        <span class="report-card__title"><iconify-icon icon="lucide:users" width="16"></iconify-icon> Empresas competidoras</span>
+        <button class="btn-ghost" style="width: auto; padding: 8px 14px;" (click)="exportar()">
+          <iconify-icon icon="lucide:download" width="14"></iconify-icon> {{ exportado() ? 'Exportado ✓' : 'Exportar' }}
+        </button>
+      </div>
+      <table class="report-table">
+        <thead>
+          <tr><th>Empresa</th><th>Rubro principal</th><th>Participadas</th><th>Ganadas</th><th>Tasa de éxito</th><th>Monto ganado</th></tr>
+        </thead>
+        <tbody>
+          @for (c of service.competidores; track c.empresa) {
+            <tr>
+              <td>{{ c.empresa }}</td>
+              <td>{{ c.rubroPrincipal }}</td>
+              <td>{{ c.licitacionesParticipadas }}</td>
+              <td>{{ c.licitacionesGanadas }}</td>
+              <td>{{ ((c.licitacionesGanadas / c.licitacionesParticipadas) * 100) | number: '1.0-0' }}%</td>
+              <td>{{ licitacionesService.formatMonto(c.montoTotalGanado, 'PEN') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab() === 'comparador') {
+    <div class="comparador-select-row">
+      <select class="filter-select" [ngModel]="licAId()" (ngModelChange)="licAId.set($event)">
+        <option value="">Selecciona licitación A</option>
+        @for (lic of licitaciones(); track lic.id) { <option [value]="lic.id">{{ lic.titulo }}</option> }
+      </select>
+      <select class="filter-select" [ngModel]="licBId()" (ngModelChange)="licBId.set($event)">
+        <option value="">Selecciona licitación B</option>
+        @for (lic of licitaciones(); track lic.id) { <option [value]="lic.id">{{ lic.titulo }}</option> }
+      </select>
+    </div>
+
+    @if (licA(); as a) {
+      @if (licB(); as b) {
+        <div class="report-card">
+          <table class="report-table comparador-table">
+            <thead>
+              <tr><th></th><th>{{ a.titulo }}</th><th>{{ b.titulo }}</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Entidad</td><td>{{ a.entidad }}</td><td>{{ b.entidad }}</td></tr>
+              <tr><td>Tipo de proceso</td><td>{{ a.tipoProceso }}</td><td>{{ b.tipoProceso }}</td></tr>
+              <tr><td>Rubro</td><td>{{ a.rubro }}</td><td>{{ b.rubro }}</td></tr>
+              <tr><td>Monto estimado</td><td>{{ licitacionesService.formatMonto(a.montoEstimado, a.moneda) }}</td><td>{{ licitacionesService.formatMonto(b.montoEstimado, b.moneda) }}</td></tr>
+              <tr><td>Región / País</td><td>{{ a.region }}, {{ a.pais }}</td><td>{{ b.region }}, {{ b.pais }}</td></tr>
+              <tr><td>Fecha de cierre</td><td>{{ a.fechaCierre }}</td><td>{{ b.fechaCierre }}</td></tr>
+              <tr><td>Estado</td><td><span class="badge" [class]="'badge-' + a.estado">{{ a.estado }}</span></td><td><span class="badge" [class]="'badge-' + b.estado">{{ b.estado }}</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state icon="lucide:columns-2" title="Selecciona la segunda licitación" description="Elige dos licitaciones para comparar sus condiciones lado a lado."></app-empty-state>
+      }
+    } @else {
+      <app-empty-state icon="lucide:columns-2" title="Selecciona dos licitaciones" description="Elige dos licitaciones para comparar sus condiciones lado a lado."></app-empty-state>
+    }
+  }
+</div>

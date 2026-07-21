@@ -1,0 +1,241 @@
+@if (licitacion(); as lic) {
+  <div class="page-fade-in">
+
+    @if (documentoAbierto(); as doc) {
+      <a class="detail-back" (click)="cerrarDocumento()">
+        <iconify-icon icon="lucide:arrow-left" width="16"></iconify-icon> Volver al detalle
+      </a>
+
+      <div class="document-page">
+        <div class="document-page__header">
+          <div>
+            <strong>{{ doc.nombre }}</strong>
+            <span>{{ lic.titulo }}</span>
+          </div>
+        </div>
+        <div class="document-page__body">
+          <div class="large-preview">
+            <div class="large-preview__paper">
+              <iconify-icon [icon]="docIcon(doc.tipo)" width="42"></iconify-icon>
+              <h3>{{ doc.nombre }}</h3>
+              <p>Vista previa del documento</p>
+              <div class="preview-lines"></div>
+              <div class="preview-lines preview-lines--short"></div>
+            </div>
+          </div>
+          <aside class="document-chat">
+            <div class="document-chat__title">
+              <iconify-icon icon="lucide:sparkles" width="16"></iconify-icon> Conversación con LIA
+            </div>
+            <p class="chat-empty">Pregunta sobre requisitos, plazos o condiciones del documento.</p>
+            @if (mensajeLia()) {
+              <div class="chat-msg chat-msg--lia">
+                <div class="chat-msg__bubble">{{ mensajeLia() }}</div>
+              </div>
+            }
+            <div class="chat-input-row">
+              <input
+                class="form-input"
+                placeholder="Haz una pregunta..."
+                [ngModel]="preguntaLia()"
+                (ngModelChange)="preguntaLia.set($event)"
+                (keyup.enter)="preguntar()">
+              <button class="icon-btn" (click)="preguntar()">
+                <iconify-icon icon="lucide:send" width="16"></iconify-icon>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+    } @else if (preparandoPostulacion()) {
+
+      <a class="detail-back" (click)="preparandoPostulacion.set(false)">
+        <iconify-icon icon="lucide:arrow-left" width="16"></iconify-icon> Volver al detalle
+      </a>
+
+      <section class="postulation-page">
+        <header>
+          <div><strong>Preparar postulación</strong><span>Completa la oferta para {{ lic.tipoProceso }}</span></div>
+        </header>
+        <div class="postulation-form__body">
+          <div class="form-section">
+            <h3>Información general</h3>
+            <label>Detalle de cotización<textarea class="form-input" rows="4" [ngModel]="detalleCotizacion()" (ngModelChange)="detalleCotizacion.set($event)" placeholder="Describe el alcance y condiciones de tu oferta."></textarea></label>
+            <div class="form-grid">
+              <label>Responsable<select class="form-input"><option>Selecciona un responsable</option><option>Camila Rojas</option><option>Diego Fuentes</option></select></label>
+              <label>Vigencia de oferta<input class="form-input" type="date" [ngModel]="fechaVigencia()" (ngModelChange)="fechaVigencia.set($event)"></label>
+            </div>
+          </div>
+          <div class="form-section">
+            <h3>Oferta económica</h3>
+            <div class="form-grid">
+              <label>Monto ofertado<input class="form-input" type="number" [ngModel]="montoOferta()" (ngModelChange)="montoOferta.set($event)" placeholder="0"></label>
+              <label>Moneda<select class="form-input"><option>Soles (S/)</option><option>Dólares (US$)</option></select></label>
+            </div>
+          </div>
+          <div class="form-section">
+            <h3>Documentos requeridos</h3>
+            <div class="form-check"><input type="checkbox"> Propuesta económica firmada</div>
+            <div class="form-check"><input type="checkbox"> Declaraciones juradas y anexos</div>
+            <div class="form-check"><input type="checkbox"> Sustento técnico de la oferta</div>
+          </div>
+        </div>
+        <footer>
+          <span>Se guardará como borrador en Mis negocios.</span>
+          <button class="btn-primary" (click)="guardarPostulacion()"><iconify-icon icon="lucide:send" width="16"></iconify-icon> Publicar postulación</button>
+        </footer>
+      </section>
+
+    } @else {
+
+      <a class="detail-back" routerLink="/app/busqueda">
+        <iconify-icon icon="lucide:arrow-left" width="16"></iconify-icon> Volver al buscador
+      </a>
+
+      <div class="opportunity-layout">
+        <aside class="opportunity-nav">
+          <span class="opportunity-nav__group">El negocio</span>
+          <button [class.active]="seccion() === 'resumen'" (click)="seccion.set('resumen')">Resumen</button>
+          <button [class.active]="seccion() === 'cronograma'" (click)="seccion.set('cronograma')">Cronograma</button>
+          <button [class.active]="seccion() === 'items'" (click)="seccion.set('items')">Ítems y cantidades</button>
+          <button [class.active]="seccion() === 'documentos'" (click)="seccion.set('documentos')">Documentos y bases</button>
+          <button [class.active]="seccion() === 'analisis'" (click)="seccion.set('analisis')">Análisis de mercado</button>
+          <span class="opportunity-nav__group">Postulación</span>
+          <button (click)="irAPostulacion()">Preparar postulación</button>
+        </aside>
+
+        <div class="opportunity-content">
+          <div class="opportunity-header">
+            <div>
+              <span class="opportunity-header__id">{{ lic.id }}</span>
+              <div class="detail-main__title">{{ lic.titulo }}</div>
+              <div class="detail-main__entity">{{ lic.entidad }}</div>
+            </div>
+            <div class="opportunity-header__actions">
+              <button
+                class="btn-ghost btn-save"
+                [class.btn-save--saved]="guardado()"
+                [class.btn-save--flash]="guardadoFlash()"
+                [disabled]="guardado()"
+                (click)="guardarSeguimiento()">
+                <iconify-icon [icon]="guardado() ? 'lucide:bookmark-check' : 'lucide:bookmark-plus'" width="16"></iconify-icon>
+                {{ guardado() ? 'Guardado' : 'Guardar' }}
+              </button>
+              <button class="btn-ghost" (click)="irADocumentos()"><iconify-icon icon="lucide:folder-open" width="16"></iconify-icon> Documentos</button>
+            </div>
+          </div>
+
+          @if (seccion() === 'resumen') {
+          <div class="detail-main">
+          <div class="detail-main__top">
+            <span class="badge" [class]="'badge-' + lic.estado">
+              {{ lic.estado === 'abierta' ? 'Abierta' : lic.estado === 'por-cerrar' ? 'Por cerrar' : 'Cerrada' }}
+            </span>
+          </div>
+
+          <p class="detail-main__desc">{{ lic.descripcion }}</p>
+
+          <div class="detail-grid">
+            <div class="detail-field">
+              <span class="detail-field__label">Tipo de proceso</span>
+              <span class="detail-field__value">{{ lic.tipoProceso }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Rubro</span>
+              <span class="detail-field__value">{{ lic.rubro }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Región / País</span>
+              <span class="detail-field__value">{{ lic.region }}, {{ lic.pais }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Fecha de publicación</span>
+              <span class="detail-field__value">{{ lic.fechaPublicacion }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Fecha de cierre</span>
+              <span class="detail-field__value">{{ lic.fechaCierre }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Monto estimado</span>
+              <span class="detail-field__value">{{ licitacionesService.formatMonto(lic.montoEstimado, lic.moneda) }}</span>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-section__title">
+              <iconify-icon icon="lucide:paperclip" width="16"></iconify-icon> Bases y documentos adjuntos
+            </div>
+            <div class="doc-list">
+              @for (doc of lic.documentos; track doc.nombre) {
+                <div class="doc-item">
+                  <iconify-icon [icon]="docIcon(doc.tipo)" width="16"></iconify-icon>
+                  <span>{{ doc.nombre }}</span>
+                  <button class="icon-btn" title="Previsualizar" (click)="abrirDocumento(doc.nombre, doc.tipo)"><iconify-icon icon="lucide:eye" width="16"></iconify-icon></button>
+                  <button class="icon-btn" title="Descargar" (click)="irADocumentos()"><iconify-icon icon="lucide:download" width="16"></iconify-icon></button>
+                  <button class="icon-btn" title="Abrir repositorio" (click)="irADocumentos()"><iconify-icon icon="lucide:folder-open" width="16"></iconify-icon></button>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (similares().length > 0) {
+            <div class="detail-section">
+              <div class="detail-section__title">
+                <iconify-icon icon="lucide:history" width="16"></iconify-icon> Licitaciones similares de esta entidad
+              </div>
+              <div class="similar-list">
+                @for (s of similares(); track s.id) {
+                  <a class="similar-item" [routerLink]="['/app/licitacion', s.id]">
+                    <strong>{{ s.titulo }}</strong>
+                    {{ s.tipoProceso }} · {{ licitacionesService.formatMonto(s.montoEstimado, s.moneda) }}
+                  </a>
+                }
+              </div>
+            </div>
+          }
+          </div>
+          }
+
+          @if (seccion() === 'cronograma') {
+            <section class="opportunity-panel"><h2>Cronograma</h2><div class="timeline">
+              <div class="timeline-card timeline-card--done"><span>Publicación</span><strong>{{ lic.fechaPublicacion }}</strong><small>Etapa completada</small></div>
+              <div class="timeline-card"><span>Consultas y aclaraciones</span><strong>Próximamente</strong><small>Revisa los documentos de bases</small></div>
+              <div class="timeline-card timeline-card--highlight"><span>Presentación de ofertas</span><strong>{{ lic.fechaCierre }}</strong><small>Fecha límite de postulación</small></div>
+              <div class="timeline-card"><span>Adjudicación</span><strong>Pendiente</strong><small>Según cronograma de la entidad</small></div>
+            </div></section>
+          }
+
+          @if (seccion() === 'items') {
+            <section class="opportunity-panel"><div class="panel-heading"><div><h2>Ítems y cantidades</h2><p>Requerimientos identificados para esta oportunidad.</p></div><button class="btn-ghost"><iconify-icon icon="lucide:download" width="16"></iconify-icon> Exportar</button></div>
+              <div class="opportunity-item"><div><span class="opportunity-item__meta">Ítem 1 · Servicio</span><strong>{{ lic.titulo }}</strong><a (click)="seccion.set('analisis')">Ver convocatorias similares</a></div><div><span>Cantidad</span><strong>1</strong></div><div><span>Monto disponible</span><strong>{{ licitacionesService.formatMonto(lic.montoEstimado, lic.moneda) }}</strong></div></div>
+            </section>
+          }
+
+          @if (seccion() === 'documentos') {
+            <section class="opportunity-panel"><div class="panel-heading"><div><h2>Documentos y bases ({{ lic.documentos.length }})</h2><p>Revisa, descarga o consulta los documentos de la convocatoria.</p></div><button class="btn-ghost" (click)="irADocumentos()">Abrir repositorio</button></div>
+              <div class="documents-table">@for (doc of lic.documentos; track doc.nombre) {<div class="documents-table__row"><span><iconify-icon [icon]="docIcon(doc.tipo)" width="18"></iconify-icon>{{ doc.nombre }}</span><div class="doc-actions"><button class="icon-btn" title="Previsualizar" (click)="abrirDocumento(doc.nombre, doc.tipo)"><iconify-icon icon="lucide:eye" width="16"></iconify-icon></button><button class="icon-btn" title="Descargar" (click)="irADocumentos()"><iconify-icon icon="lucide:download" width="16"></iconify-icon></button><button class="icon-btn" title="Abrir repositorio" (click)="irADocumentos()"><iconify-icon icon="lucide:folder-open" width="16"></iconify-icon></button></div></div>}</div>
+            </section>
+          }
+
+          @if (seccion() === 'analisis') {
+            <section class="opportunity-panel"><div class="panel-heading"><div><h2>Análisis de mercado</h2><p>Información de referencia para comparar la oportunidad.</p></div><button class="btn-ghost" (click)="irADocumentos()">Analizar con LIA</button></div>
+              <div class="analysis-grid"><div class="analysis-card"><h3>Convocatorias similares</h3><strong>{{ similares().length }}</strong><span>procesos relacionados</span></div><div class="analysis-card"><h3>Monto de referencia</h3><strong>{{ licitacionesService.formatMonto(lic.montoEstimado, lic.moneda) }}</strong><span>estimado por la entidad</span></div><div class="analysis-card"><h3>Entidad compradora</h3><strong>{{ lic.entidad }}</strong><span>{{ lic.region }}, {{ lic.pais }}</span></div></div>
+            </section>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (false) {
+  <div class="page-fade-in">
+    <app-empty-state
+      icon="lucide:file-x"
+      title="Licitación no encontrada"
+      description="Puede que el enlace sea inválido o que la licitación ya no exista.">
+    </app-empty-state>
+  </div>
+}

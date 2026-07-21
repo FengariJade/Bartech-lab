@@ -1,0 +1,59 @@
+<app-gradient-bg></app-gradient-bg>
+
+<div class="theme-toggle-fixed">
+  <app-theme-toggle></app-theme-toggle>
+</div>
+
+<div class="auth-page">
+  <div class="auth-card" #card>
+    <div class="auth-card__logo gsap-in">
+      <iconify-icon icon="lucide:gavel" width="22"></iconify-icon>
+      <span>BartechLAB</span>
+    </div>
+
+    <h1 class="auth-card__title gsap-in">Bienvenido de nuevo</h1>
+    <p class="auth-card__subtitle gsap-in">Ingresa a tu cuenta para ver tus licitaciones</p>
+
+    <form class="auth-form" (ngSubmit)="onSubmit()">
+      <div class="form-group gsap-in">
+        <label class="form-label">Correo electrónico</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:mail" width="18"></iconify-icon>
+          <input class="form-input" type="email" name="email" [(ngModel)]="email" placeholder="tucorreo@empresa.com" />
+        </div>
+      </div>
+
+      <div class="form-group gsap-in">
+        <label class="form-label">Contraseña</label>
+        <div class="input-wrap">
+          <iconify-icon class="input-icon" icon="lucide:lock" width="18"></iconify-icon>
+          <input class="form-input" [type]="showPassword() ? 'text' : 'password'" name="password" [(ngModel)]="password" placeholder="••••••••" />
+          <button type="button" class="input-icon-btn" (click)="togglePassword()">
+            <iconify-icon [icon]="showPassword() ? 'lucide:eye-off' : 'lucide:eye'" width="18"></iconify-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row gsap-in">
+        <label class="checkbox"><input type="checkbox" /> Recordarme</label>
+        <a routerLink="/forgot-password" class="link-muted">¿Olvidaste tu contraseña?</a>
+      </div>
+
+      <button type="submit" class="btn-primary gsap-in">
+        Ingresar
+        <iconify-icon icon="lucide:arrow-right" width="18"></iconify-icon>
+      </button>
+    </form>
+
+    <div class="divider gsap-in"><span>o continúa con</span></div>
+
+    <button class="btn-ghost gsap-in">
+      <iconify-icon icon="logos:google-icon" width="18"></iconify-icon>
+      Continuar con Google
+    </button>
+
+    <p class="auth-footer gsap-in">
+      ¿No tienes cuenta? <a routerLink="/register">Regístrate</a>
+    </p>
+  </div>
+</div>

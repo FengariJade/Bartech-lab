@@ -1,0 +1,16 @@
+<div class="theme-toggle">
+  <button class="icon-btn" (click)="toggleOpen()">
+    <iconify-icon [icon]="themeService.theme() === 'light' ? 'lucide:sun' : 'lucide:moon'" width="18"></iconify-icon>
+  </button>
+
+  @if (open()) {
+    <div class="theme-popover">
+      <button class="theme-popover__option" [class.active]="themeService.theme() === 'light'" (click)="select('light')">
+        <iconify-icon icon="lucide:sun" width="16"></iconify-icon> Claro
+      </button>
+      <button class="theme-popover__option" [class.active]="themeService.theme() === 'dark'" (click)="select('dark')">
+        <iconify-icon icon="lucide:moon" width="16"></iconify-icon> Oscuro
+      </button>
+    </div>
+  }
+</div>

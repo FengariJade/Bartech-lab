@@ -1,0 +1,30 @@
+<aside class="sidebar">
+  <div class="sidebar__logo">
+    <iconify-icon icon="lucide:gavel" width="22"></iconify-icon>
+    <span>BartechLAB</span>
+  </div>
+
+  <nav class="sidebar__nav">
+    <span class="sidebar__section-label">General</span>
+    @for (item of mainNav; track item.route) {
+      <a class="nav-item" [routerLink]="item.route" routerLinkActive="active">
+        <iconify-icon class="nav-item__icon" [icon]="item.icon" width="18"></iconify-icon>
+        <span class="nav-item__label">{{ item.label }}</span>
+      </a>
+    }
+
+    <span class="sidebar__section-label">Inteligencia</span>
+    @for (item of secondaryNav; track item.route) {
+      <a class="nav-item" [routerLink]="item.route" routerLinkActive="active">
+        <iconify-icon class="nav-item__icon" [icon]="item.icon" width="18"></iconify-icon>
+        <span class="nav-item__label">{{ item.label }}</span>
+      </a>
+    }
+
+    <span class="sidebar__section-label">Cuenta</span>
+    <a class="nav-item" [routerLink]="configNav.route" routerLinkActive="active">
+      <iconify-icon class="nav-item__icon" [icon]="configNav.icon" width="18"></iconify-icon>
+      <span class="nav-item__label">{{ configNav.label }}</span>
+    </a>
+  </nav>
+</aside>

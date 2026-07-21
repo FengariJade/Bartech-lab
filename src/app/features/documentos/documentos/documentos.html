@@ -1,0 +1,144 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Repositorio de documentos"
+    subtitle="PDFs y Word extraídos, con visor integrado y chat por documento"
+    icon="lucide:file-text">
+  </app-page-header>
+
+  <div class="filter-bar">
+    <select class="filter-select" [ngModel]="licitacionId()" (ngModelChange)="licitacionId.set($event)">
+      <option value="todas">Todas las licitaciones</option>
+      @for (lic of licitaciones(); track lic.id) {
+        <option [value]="lic.id">{{ lic.titulo }}</option>
+      }
+    </select>
+
+    <select class="filter-select" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)">
+      <option value="">Todos los tipos</option>
+      <option value="pdf">PDF</option>
+      <option value="word">Word</option>
+      <option value="excel">Excel</option>
+    </select>
+
+    <input class="filter-select" type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" />
+    <input class="filter-select" type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" />
+  </div>
+
+  <p class="results-count">{{ resultados().length }} documentos encontrados</p>
+
+  @if (resultados().length === 0) {
+    <app-empty-state
+      icon="lucide:file-text"
+      title="No hay documentos con estos filtros"
+      description="Los documentos aparecen aquí automáticamente cuando se extraen desde las fuentes configuradas.">
+    </app-empty-state>
+  } @else {
+    <div class="doc-repo-grid">
+      @for (doc of resultados(); track doc.id) {
+        <div class="doc-repo-card" (click)="abrir(doc.id)">
+          <div class="doc-repo-card__top">
+            <div class="doc-repo-card__icon">
+              <iconify-icon [icon]="docIcon(doc.tipo)" width="18"></iconify-icon>
+            </div>
+            <div>
+              <div class="doc-repo-card__title">{{ doc.nombre }}</div>
+              <div class="doc-repo-card__lic">{{ doc.licitacionTitulo }}</div>
+            </div>
+          </div>
+          <div class="doc-repo-card__meta">
+            <span><iconify-icon icon="lucide:calendar" width="12"></iconify-icon> {{ doc.fechaExtraccion }}</span>
+            @if (doc.expedienteId) {
+              <span><iconify-icon icon="lucide:link" width="12"></iconify-icon> Vinculado</span>
+            }
+          </div>
+          <div class="doc-repo-card__tags">
+            @for (tag of doc.tags; track tag) {
+              <span class="tag-pill">{{ tag }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (seleccionado(); as doc) {
+  <div class="ficha-overlay" (click)="cerrar()">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">{{ doc.nombre }}</div>
+          <div class="ficha-panel__entity">{{ doc.licitacionTitulo }}</div>
+        </div>
+        <button class="icon-btn" (click)="cerrar()">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="doc-viewer-tabs">
+          <button class="doc-viewer-tab" [class.active]="tab() === 'preview'" (click)="tab.set('preview')">
+            <iconify-icon icon="lucide:eye" width="14"></iconify-icon> Vista previa
+          </button>
+          <button class="doc-viewer-tab" [class.active]="tab() === 'chat'" (click)="tab.set('chat')">
+            <iconify-icon icon="lucide:message-circle" width="14"></iconify-icon> Preguntar a LIA
+          </button>
+        </div>
+
+        @if (tab() === 'preview') {
+          <div class="doc-preview">
+            <iconify-icon [icon]="docIcon(doc.tipo)" width="34"></iconify-icon>
+            <strong>Vista previa dentro de la app</strong>
+            <p>El visor {{ doc.tipo === 'pdf' ? 'de PDF' : 'de documento' }} integrado se conecta aquí.</p>
+          </div>
+
+          <div class="ficha-field">
+            <span class="detail-field__label">Vincular a expediente</span>
+            @if (expedientesDeLicitacion().length === 0) {
+              <span class="ficha-empty-text">No hay expedientes abiertos para esta licitación.</span>
+            } @else {
+              <div class="req-doc-item__actions" style="margin-left: 0;">
+                @for (exp of expedientesDeLicitacion(); track exp.id) {
+                  <button class="chip-btn" (click)="vincularAExpediente(doc.id, exp.id)">
+                    <iconify-icon icon="lucide:link" width="12"></iconify-icon> {{ exp.titulo }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="chat-thread">
+            @if (mensajes().length === 0) {
+              <div class="chat-empty">Pregúntale algo a LIA sobre este documento.</div>
+            }
+            @for (m of mensajes(); track m.id) {
+              <div class="chat-msg" [class.chat-msg--user]="m.rol === 'user'" [class.chat-msg--lia]="m.rol === 'lia'">
+                <div class="chat-msg__bubble">{{ m.texto }}</div>
+                @if (m.citaPagina) {
+                  <span class="chat-msg__cita">
+                    <iconify-icon icon="lucide:bookmark" width="11"></iconify-icon> Página {{ m.citaPagina }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="chat-input-row">
+            <div class="input-wrap" style="flex: 1;">
+              <input
+                class="form-input"
+                type="text"
+                placeholder="Ej: ¿Cuál es el plazo de entrega?"
+                [ngModel]="pregunta()"
+                (ngModelChange)="pregunta.set($event)"
+                (keyup.enter)="enviarPregunta()" />
+            </div>
+            <button class="icon-btn" (click)="enviarPregunta()">
+              <iconify-icon icon="lucide:send" width="16"></iconify-icon>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

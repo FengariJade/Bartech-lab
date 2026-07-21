@@ -1,0 +1,187 @@
+<div class="page-fade-in">
+  <app-page-header
+    title="Calendario de fechas clave"
+    subtitle="Apertura, preguntas, cierre y adjudicación de tus postulaciones"
+    icon="lucide:calendar">
+  </app-page-header>
+
+  <div class="calendar-layout">
+    <div>
+      <div class="calendar-nav">
+        <div class="type-toggle">
+          <button [class.active]="vista() === 'mes'" (click)="vista.set('mes')">Mes</button>
+          <button [class.active]="vista() === 'semana'" (click)="vista.set('semana')">Semana</button>
+        </div>
+
+        <div class="calendar-nav__controls">
+          <button class="icon-btn" (click)="vista() === 'mes' ? cambiarMes(-1) : cambiarSemana(-1)">
+            <iconify-icon icon="lucide:chevron-left" width="16"></iconify-icon>
+          </button>
+          <span class="calendar-nav__label">
+            {{ vista() === 'mes' ? nombreMes() : rangoSemana() }}
+          </span>
+          <button class="icon-btn" (click)="vista() === 'mes' ? cambiarMes(1) : cambiarSemana(1)">
+            <iconify-icon icon="lucide:chevron-right" width="16"></iconify-icon>
+          </button>
+        </div>
+
+        <button class="btn-primary" (click)="abrirFormRecordatorio()">
+          <iconify-icon icon="lucide:bell-plus" width="16"></iconify-icon> Configurar recordatorio
+        </button>
+      </div>
+
+      @if (vista() === 'mes') {
+        <div class="calendar-grid">
+          @for (dia of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']; track dia) {
+            <div class="calendar-weekday">{{ dia }}</div>
+          }
+          @for (d of diasDelMes(); track d.iso) {
+            <div
+              class="calendar-day"
+              [class.calendar-day--other-month]="!d.enMes"
+              [class.calendar-day--today]="d.esHoy"
+              [class.calendar-day--selected]="diaSeleccionado() === d.iso"
+              (click)="seleccionarDia(d.iso)">
+              <span class="calendar-day__number">{{ d.fecha.getDate() }}</span>
+              @if (d.eventos.length) {
+                <div class="calendar-day__dots">
+                  @for (e of d.eventos.slice(0, 3); track e.id) {
+                    <span class="calendar-day__dot" [class.calendar-day__dot--recordatorio]="e.tipo === 'recordatorio'"></span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="calendar-week">
+          @for (d of diasSemana(); track d.iso) {
+            <div class="calendar-week-day" [class.calendar-day--today]="d.esHoy" (click)="seleccionarDia(d.iso)">
+              <div class="calendar-week-day__head">
+                <span>{{ d.fecha.toLocaleDateString('es-PE', { weekday: 'short' }) }}</span>
+                <strong>{{ d.fecha.getDate() }}</strong>
+              </div>
+              <div class="calendar-week-day__events">
+                @for (e of d.eventos; track e.id) {
+                  <div class="calendar-event-pill" [class.calendar-event-pill--recordatorio]="e.tipo === 'recordatorio'">
+                    {{ e.titulo }}
+                  </div>
+                } @empty {
+                  <span class="calendar-week-day__empty">Sin eventos</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (diaSeleccionado(); as iso) {
+        <div class="calendar-day-panel">
+          <div class="calendar-day-panel__head">
+            <strong>{{ iso }}</strong>
+            <button class="icon-btn" (click)="diaSeleccionado.set(null)">
+              <iconify-icon icon="lucide:x" width="14"></iconify-icon>
+            </button>
+          </div>
+          @for (e of service.eventosDelDia(iso); track e.id) {
+            <div class="calendar-day-panel__item">
+              <iconify-icon [icon]="e.tipo === 'cierre' ? 'lucide:flag' : 'lucide:bell'" width="14"></iconify-icon>
+              <span>{{ e.titulo }}</span>
+              @if (e.tipo === 'recordatorio') {
+                <button class="icon-btn" (click)="eliminarRecordatorio(e.id)">
+                  <iconify-icon icon="lucide:trash-2" width="13"></iconify-icon>
+                </button>
+              }
+            </div>
+          } @empty {
+            <p class="ficha-empty-text">No hay eventos este día.</p>
+          }
+          <button class="btn-ghost" (click)="abrirFormRecordatorio(iso)">
+            <iconify-icon icon="lucide:plus" width="14"></iconify-icon> Agregar recordatorio aquí
+          </button>
+        </div>
+      }
+    </div>
+
+    <aside class="calendar-sidebar">
+      <div class="detail-section__title">
+        <iconify-icon icon="lucide:clock" width="15"></iconify-icon>
+        Próximas fechas
+      </div>
+      <div class="calendar-upcoming-list">
+        @for (e of proximosEventos(); track e.id) {
+          <div class="calendar-upcoming-item">
+            <div class="calendar-upcoming-item__date">
+              <iconify-icon [icon]="e.tipo === 'cierre' ? 'lucide:flag' : 'lucide:bell'" width="13"></iconify-icon>
+              {{ e.fecha }}
+            </div>
+            <span>{{ e.titulo }}</span>
+          </div>
+        } @empty {
+          <app-empty-state
+            icon="lucide:calendar"
+            title="No hay eventos próximos"
+            description="Las fechas clave aparecen automáticamente al agregar licitaciones a seguimiento.">
+          </app-empty-state>
+        }
+      </div>
+    </aside>
+  </div>
+</div>
+
+@if (mostrarFormRecordatorio()) {
+  <div class="ficha-overlay" (click)="mostrarFormRecordatorio.set(false)">
+    <div class="ficha-panel" (click)="$event.stopPropagation()">
+      <div class="ficha-panel__header">
+        <div>
+          <div class="ficha-panel__title">Configurar recordatorio</div>
+          <div class="ficha-panel__entity">Se notificará por el canal elegido</div>
+        </div>
+        <button class="icon-btn" (click)="mostrarFormRecordatorio.set(false)">
+          <iconify-icon icon="lucide:x" width="16"></iconify-icon>
+        </button>
+      </div>
+
+      <div class="ficha-panel__body">
+        <div class="form-group">
+          <label class="form-label">Postulación</label>
+          <select class="filter-select" [ngModel]="postulacionSel()" (ngModelChange)="postulacionSel.set($event)">
+            @for (p of postulacionesService.postulaciones(); track p.id) {
+              <option [value]="p.id">{{ p.titulo }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <div class="input-wrap">
+            <input class="form-input" type="date" [ngModel]="fechaSel()" (ngModelChange)="fechaSel.set($event)" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nota</label>
+          <div class="input-wrap">
+            <input class="form-input" type="text" placeholder="Ej: Confirmar documentos antes del cierre"
+              [ngModel]="notaSel()" (ngModelChange)="notaSel.set($event)" />
+          </div>
+        </div>
+
+        <div class="ficha-field">
+          <span class="detail-field__label">Canal</span>
+          <div class="radio-pill-group">
+            @for (c of canales; track c) {
+              <button class="radio-pill" [class.active]="canalSel() === c" (click)="canalSel.set(c)">
+                {{ c === 'email' ? 'Email' : c === 'in-app' ? 'In-app' : 'Push' }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <button class="btn-primary" (click)="guardarRecordatorio()">
+          <iconify-icon icon="lucide:check" width="16"></iconify-icon> Guardar recordatorio
+        </button>
+      </div>
+    </div>
+  </div>
+}

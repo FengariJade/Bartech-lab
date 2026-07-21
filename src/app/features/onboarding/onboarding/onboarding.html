@@ -1,0 +1,152 @@
+<app-gradient-bg></app-gradient-bg>
+
+<div class="theme-toggle-fixed">
+  <app-theme-toggle></app-theme-toggle>
+</div>
+
+<div class="auth-page">
+  <div class="auth-card auth-card--wide" #card>
+    <div class="auth-card__logo gsap-in">
+      <iconify-icon icon="lucide:gavel" width="22"></iconify-icon>
+      <span>LicitaLAB</span>
+    </div>
+
+    <div class="onboarding-stepper gsap-in">
+      @for (item of [1, 2, 3]; track item) {
+        <div class="onboarding-stepper__item" [class.active]="onboarding.paso() === item" [class.done]="onboarding.paso() > item">
+          <span class="onboarding-stepper__dot">
+            @if (onboarding.paso() > item) {
+              <iconify-icon icon="lucide:check" width="12"></iconify-icon>
+            } @else {
+              {{ item }}
+            }
+          </span>
+          <span class="onboarding-stepper__label">
+            @switch (item) {
+              @case (1) { Empresa }
+              @case (2) { Rubro y país }
+              @case (3) { Confirmar }
+            }
+          </span>
+        </div>
+      }
+    </div>
+
+    @switch (onboarding.paso()) {
+      @case (1) {
+        <h1 class="auth-card__title gsap-in">Cuéntanos sobre tu empresa</h1>
+        <p class="auth-card__subtitle gsap-in">Usaremos estos datos para personalizar tus licitaciones</p>
+
+        <div class="auth-form">
+          <div class="form-group gsap-in">
+            <label class="form-label">Razón social</label>
+            <div class="input-wrap">
+              <iconify-icon class="input-icon" icon="lucide:building-2" width="18"></iconify-icon>
+              <input class="form-input" type="text" [ngModel]="onboarding.datos().razonSocial"
+                (ngModelChange)="actualizarCampo('razonSocial', $event)" placeholder="Mi Empresa S.A." />
+            </div>
+          </div>
+
+          <div class="form-group gsap-in">
+            <label class="form-label">RUC / RUT</label>
+            <div class="input-wrap">
+              <iconify-icon class="input-icon" icon="lucide:file-badge" width="18"></iconify-icon>
+              <input class="form-input" type="text" [ngModel]="onboarding.datos().ruc"
+                (ngModelChange)="actualizarCampo('ruc', $event)" placeholder="20123456789" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group gsap-in">
+              <label class="form-label">Dirección</label>
+              <div class="input-wrap">
+                <iconify-icon class="input-icon" icon="lucide:map-pin" width="18"></iconify-icon>
+                <input class="form-input" type="text" [ngModel]="onboarding.datos().direccion"
+                  (ngModelChange)="actualizarCampo('direccion', $event)" placeholder="Av. Principal 123" />
+              </div>
+            </div>
+            <div class="form-group gsap-in">
+              <label class="form-label">Teléfono</label>
+              <div class="input-wrap">
+                <iconify-icon class="input-icon" icon="lucide:phone" width="18"></iconify-icon>
+                <input class="form-input" type="text" [ngModel]="onboarding.datos().telefono"
+                  (ngModelChange)="actualizarCampo('telefono', $event)" placeholder="+51 987 654 321" />
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+      @case (2) {
+        <h1 class="auth-card__title gsap-in">¿A qué se dedica tu empresa?</h1>
+        <p class="auth-card__subtitle gsap-in">Así te mostramos licitaciones más relevantes para tu rubro</p>
+
+        <div class="auth-form">
+          <div class="form-group gsap-in">
+            <label class="form-label">Rubro</label>
+            <select class="filter-select" [ngModel]="onboarding.datos().rubro"
+              (ngModelChange)="actualizarCampo('rubro', $event)">
+              <option value="" disabled>Selecciona un rubro</option>
+              @for (r of rubros; track r) {
+                <option [value]="r">{{ r }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group gsap-in">
+            <label class="form-label">País de operación</label>
+            <select class="filter-select" [ngModel]="onboarding.datos().pais"
+              (ngModelChange)="actualizarCampo('pais', $event)">
+              @for (p of paises; track p) {
+                <option [value]="p">{{ p }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      }
+      @case (3) {
+        <h1 class="auth-card__title gsap-in">Todo listo</h1>
+        <p class="auth-card__subtitle gsap-in">Revisa tus datos antes de entrar a la plataforma</p>
+
+        <div class="onboarding-summary gsap-in">
+          <div class="onboarding-summary__row">
+            <span>Razón social</span>
+            <strong>{{ onboarding.datos().razonSocial || '—' }}</strong>
+          </div>
+          <div class="onboarding-summary__row">
+            <span>RUC / RUT</span>
+            <strong>{{ onboarding.datos().ruc || '—' }}</strong>
+          </div>
+          <div class="onboarding-summary__row">
+            <span>Rubro</span>
+            <strong>{{ onboarding.datos().rubro || '—' }}</strong>
+          </div>
+          <div class="onboarding-summary__row">
+            <span>País</span>
+            <strong>{{ onboarding.datos().pais }}</strong>
+          </div>
+        </div>
+      }
+    }
+
+    <div class="onboarding-actions gsap-in">
+      @if (onboarding.paso() > 1) {
+        <button type="button" class="btn-ghost" (click)="anterior()">
+          <iconify-icon icon="lucide:arrow-left" width="18"></iconify-icon>
+          Atrás
+        </button>
+      }
+
+      @if (onboarding.paso() < 3) {
+        <button type="button" class="btn-primary" [disabled]="!pasoValido" (click)="siguiente()">
+          Continuar
+          <iconify-icon icon="lucide:arrow-right" width="18"></iconify-icon>
+        </button>
+      } @else {
+        <button type="button" class="btn-primary" (click)="finalizar()">
+          Finalizar configuración
+          <iconify-icon icon="lucide:check" width="18"></iconify-icon>
+        </button>
+      }
+    </div>
+  </div>
+</div>
