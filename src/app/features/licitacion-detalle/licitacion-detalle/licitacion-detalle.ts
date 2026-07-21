@@ -26,7 +26,6 @@ export class LicitacionDetalle {
   readonly licitacion = computed(() => this.licitacionesService.getById(this.id));
   readonly seccion = signal<'resumen' | 'cronograma' | 'items' | 'documentos' | 'analisis'>('resumen');
   readonly documentoAbierto = signal<{ nombre: string; tipo: string } | null>(null);
-  readonly menuDocumento = signal<string | null>(null);
   readonly preparandoPostulacion = signal(false);
   readonly guardado = signal(false);
   readonly guardadoFlash = signal(false);
@@ -35,6 +34,12 @@ export class LicitacionDetalle {
   readonly detalleCotizacion = signal('');
   readonly montoOferta = signal<number | null>(null);
   readonly fechaVigencia = signal('');
+  readonly checklistDocumentos = signal<{ id: string; texto: string; marcado: boolean }[]>([
+    { id: 'chk-1', texto: 'Propuesta económica firmada', marcado: false },
+    { id: 'chk-2', texto: 'Declaraciones juradas y anexos', marcado: false },
+    { id: 'chk-3', texto: 'Sustento técnico de la oferta', marcado: false },
+  ]);
+  readonly nuevoCheckTexto = signal('');
 
   readonly similares = computed(() => {
     const lic = this.licitacion();
@@ -63,7 +68,6 @@ export class LicitacionDetalle {
 
   abrirDocumento(nombre: string, tipo: string): void {
     this.documentoAbierto.set({ nombre, tipo });
-    this.menuDocumento.set(null);
     this.preguntaLia.set('');
     this.mensajeLia.set('');
   }
@@ -76,6 +80,24 @@ export class LicitacionDetalle {
 
   preguntar(): void { if (!this.preguntaLia().trim()) return; this.mensajeLia.set('He revisado el documento. Te recomiendo validar los requisitos técnicos, los plazos de entrega y la documentación obligatoria antes de presentar tu oferta.'); this.preguntaLia.set(''); }
   guardarPostulacion(): void { const lic = this.licitacion(); if (!lic) return; this.postulacionesService.crearDesdeLicitacion(lic); this.preparandoPostulacion.set(false); this.router.navigate(['/app/postulaciones']); }
+
+  toggleCheckDocumento(id: string): void {
+    this.checklistDocumentos.update(items =>
+      items.map(item => item.id === id ? { ...item, marcado: !item.marcado } : item)
+    );
+  }
+
+  agregarCheckDocumento(): void {
+    const texto = this.nuevoCheckTexto().trim();
+    if (!texto) return;
+    const nuevo = { id: 'chk-' + Date.now(), texto, marcado: false };
+    this.checklistDocumentos.update(items => [...items, nuevo]);
+    this.nuevoCheckTexto.set('');
+  }
+
+  eliminarCheckDocumento(id: string): void {
+    this.checklistDocumentos.update(items => items.filter(item => item.id !== id));
+  }
 
   irADocumentos(): void {
     this.router.navigate(['/app/documentos']);

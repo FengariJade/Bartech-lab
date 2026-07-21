@@ -76,9 +76,27 @@
           </div>
           <div class="form-section">
             <h3>Documentos requeridos</h3>
-            <div class="form-check"><input type="checkbox"> Propuesta económica firmada</div>
-            <div class="form-check"><input type="checkbox"> Declaraciones juradas y anexos</div>
-            <div class="form-check"><input type="checkbox"> Sustento técnico de la oferta</div>
+            @for (check of checklistDocumentos(); track check.id) {
+              <div class="form-check form-check--removable">
+                <label>
+                  <input type="checkbox" [checked]="check.marcado" (change)="toggleCheckDocumento(check.id)"> {{ check.texto }}
+                </label>
+                <button class="icon-btn" title="Eliminar" (click)="eliminarCheckDocumento(check.id)">
+                  <iconify-icon icon="lucide:x" width="14"></iconify-icon>
+                </button>
+              </div>
+            }
+            <div class="form-check-add">
+              <input
+                class="form-input"
+                placeholder="Agregar paso o documento"
+                [ngModel]="nuevoCheckTexto()"
+                (ngModelChange)="nuevoCheckTexto.set($event)"
+                (keyup.enter)="agregarCheckDocumento()">
+              <button class="btn-ghost" (click)="agregarCheckDocumento()">
+                <iconify-icon icon="lucide:plus" width="5"></iconify-icon> Agregar check
+              </button>
+            </div>
           </div>
         </div>
         <footer>
